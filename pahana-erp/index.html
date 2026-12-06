@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pahana ERP Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact back-office software for a Colombo department store
+   IDEA: a bound ledger — an oxford-blue spine holds every module, each screen is one page
+   PICTURE: the working ERP itself: till, stock, ledger, payroll
+   COLOUR+TYPE: oxford blue spine, white pages, magenta only for the figure or action that matters; Red Hat Display + Text
+   LAYOUT: spine nav left, page right; on phones the spine becomes a scrolling top strip */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--pg:light-dark(#fff,#0e1a3a);--ink:light-dark(#0f1729,#e8ecf6);--mut:light-dark(#566280,#9aa6c2);--ln:light-dark(#dde2ec,#24325c);--soft:light-dark(#f4f6fb,#13224a);--sp:#0b1f4b;--acc:#e0115f;--ok:light-dark(#0b7a4b,#4ed39a);--warn:light-dark(#9a5700,#f3b552);--bad:light-dark(#b3123f,#ff7aa2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(24px,3vw,32px)}h2{font-size:19px}h3{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.side{background:var(--sp);color:#dfe6f7;padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 16px}
+.brand svg{flex:none}.brand b{font:700 19px "Red Hat Display",system-ui,sans-serif;color:#fff;display:block}.brand small{color:#9fb0d8;font-size:12px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#cdd7ef;text-decoration:none;font-weight:500;min-height:40px;cursor:pointer}
+.nav a:hover{background:#ffffff14}.nav a.on{background:#fff;color:var(--sp)}
+.nav a.on i{background:var(--acc)}.nav i{width:7px;height:7px;border-radius:50%;background:#ffffff40;flex:none}
+.side .co{margin:16px 8px 0;padding-top:14px;border-top:1px solid #ffffff22;font-size:12.5px;color:#9fb0d8}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px max(3vw,16px);background:var(--pg);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+.top .who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top select{min-height:40px}
+.net{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ln);border-radius:99px;padding:6px 12px;min-height:40px;background:var(--soft);cursor:pointer;font-weight:600}
+.net i{width:9px;height:9px;border-radius:50%;background:var(--ok)}.net.off i{background:var(--acc)}
+.sample{font-size:12.5px;color:var(--mut)}
+main{padding:22px max(3vw,16px) 60px;max-width:1360px}
+.hd{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.hd p{margin:4px 0 0;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--ln);background:var(--pg);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}.btn.pri{background:var(--sp);border-color:var(--sp);color:#fff}
+:root[data-theme=dark] .btn.pri{background:#2b4a9a;border-color:#2b4a9a}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}.btn.ghost{background:transparent}.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--ln);margin-bottom:16px}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-color:var(--acc)}
+.card{background:var(--pg);border:1px solid var(--ln);border-radius:12px;padding:16px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--pg);border:1px solid var(--ln);border-radius:12px;padding:14px 16px}
+.kpi span{color:var(--mut);font-size:13px;display:block}.kpi b{font:700 clamp(19px,2.2vw,24px) "Red Hat Display",system-ui,sans-serif;display:block;margin:4px 0 2px;white-space:nowrap}.kpi small{color:var(--mut);font-size:12.5px}
+.kpi.hot b{color:var(--acc)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:left;font-weight:600;color:var(--mut);font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.t td{padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+.t tr.click{cursor:pointer}.t tr.click:hover td{background:var(--soft)}
+.t .num,.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.t tr.sub td{font-weight:700;background:var(--soft)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft);white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
+.muted{color:var(--mut)}.small{font-size:13px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+.fld.w2{grid-column:1/-1}
+.fld input,.fld select,.fld textarea,input.in,select.in{font-size:16px;color:var(--ink);background:var(--pg);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:42px;font-weight:400;width:100%}
+.fld input[type=checkbox]{width:22px;min-height:22px}
+input.in.sm{min-height:34px;padding:4px 8px;font-size:15px}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:220px;padding-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bars i{display:block;width:100%;background:var(--sp);border-radius:5px 5px 0 0;min-height:2px}
+:root[data-theme=dark] .bars i{background:#3d63c4}
+.bars div.today i{background:var(--acc)}.bars em{font-style:normal;font-size:11px;color:var(--mut)}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 110px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.hbar>span:nth-child(2){background:var(--soft);border-radius:4px;height:14px;overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--sp)}:root[data-theme=dark] .hbar i{background:#3d63c4}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:860px){.app{grid-template-columns:1fr}.side{position:static;height:auto;padding:10px}.brand{padding:4px 6px 8px}.nav{display:flex;overflow-x:auto;gap:4px}.nav a{flex:none}.side .co{display:none}.g2,.g3{grid-template-columns:1fr}.top{position:static}}
+@media(max-width:600px){.form{grid-template-columns:1fr}table{font-size:13px}.hbar{grid-template-columns:80px minmax(0,1fr) 92px}}
+</style>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#fff"/><path d="M18 7c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z" fill="#e0115f"/><rect x="10" y="25" width="16" height="4" rx="2" fill="#0b1f4b"/></svg>
+      <div><b>Pahana ERP</b><small>Retail · Finance · People</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="co" id="co"></div>
+  </aside>
+  <div>
+    <header class="top">
+      <div class="who"><label class="small muted" for="usr">Signed in as</label><select id="usr" class="in" data-ch="user" style="width:auto"></select><span class="sample" id="smp">Sample company and data, for demonstration</span></div>
+      <button class="net" id="net" data-act="online"><i></i><span>Online</span></button>
+    </header>
+    <main id="main"><p class="muted">Loading the demo…</p></main>
+  </div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:#050b1db3;display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;z-index:50;overflow-y:auto}
+.ov.on{display:flex}
+.md{background:var(--pg);color:var(--ink);border-radius:14px;width:min(640px,100%);box-shadow:0 30px 80px #0008;border:1px solid var(--ln)}
+.md.wide{width:min(980px,100%)}
+.md header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--ln)}
+.md .mb{padding:16px 18px}.md footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--ln)}
+.x{border:0;background:none;font-size:24px;line-height:1;cursor:pointer;width:44px;height:44px;color:var(--mut)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--sp);color:#fff;padding:12px 18px;border-radius:10px;z-index:60;display:none;max-width:92vw;box-shadow:0 10px 30px #0005}
+.toast.on{display:block}.toast.err{background:var(--acc)}
+.rcpt{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#fff;color:#111;max-width:340px;margin:0 auto;padding:16px;border:1px dashed #999}
+.rcpt .c{text-align:center}.rcpt .r{display:flex;justify-content:space-between;gap:8px}.rcpt hr{border:0;border-top:1px dashed #999}
+</style>
+<div class="ov" id="ov"><div class="md" id="md" role="dialog" aria-modal="true" aria-labelledby="mt"><header><h2 id="mt"></h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="mb" id="mb"></div><footer id="mf"></footer></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;align-items:start}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0}
+.chip{border:1px solid var(--ln);background:var(--pg);border-radius:99px;padding:6px 14px;min-height:38px;cursor:pointer;white-space:nowrap;font-weight:600}
+.chip.on{background:var(--sp);border-color:var(--sp);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--pg);border:1px solid var(--ln);border-radius:10px;padding:12px;text-align:left;cursor:pointer;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.tile:hover{border-color:var(--sp)}.tile b{font-weight:600;font-size:14px;line-height:1.25}
+.tile .p{font:700 16px "Red Hat Display",system-ui,sans-serif}.tile small{color:var(--mut);font-size:12px}
+.tile.out{opacity:.45;cursor:not-allowed}
+.cart{position:sticky;top:76px}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.cl .q{display:flex;align-items:center;gap:4px}
+.cl .q button{width:32px;height:32px;border:1px solid var(--ln);background:var(--soft);border-radius:6px;cursor:pointer;font-weight:700}
+.tot .r{display:flex;justify-content:space-between;padding:3px 0}
+.tot .big{font:700 28px "Red Hat Display",system-ui,sans-serif;color:var(--acc);padding-top:6px}
+.pays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.pays button{min-height:44px;border:1px solid var(--ln);border-radius:8px;background:var(--pg);cursor:pointer;font-weight:600;font-size:13px}
+.pays button.on{background:var(--sp);color:#fff;border-color:var(--sp)}
+@media(max-width:1000px){.pos{grid-template-columns:1fr}.cart{position:static}}
+</style>
+
+<style>.imp{display:flex;flex-direction:column;gap:6px}.imp p{margin:0}.imp .row{margin-top:auto;padding-top:6px}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=n=>Math.round((+n||0)*100+((+n||0)>=0?1e-7:-1e-7))/100;
+const NF=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>{n=r2(n);return(n<0?'(':'')+NF.format(Math.abs(n))+(n<0?')':'')};
+const rs=n=>'Rs '+money(n);
+const qn=n=>(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>dstr(new Date());
+const nowT=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return dstr(d)};
+const monthEnd=m=>{const[y,mo]=m.split('-').map(Number);return dstr(new Date(y,mo,0))};
+const prevMonth=m=>addDays(m+'-01',-1).slice(0,7);
+const nice=s=>s?pd(s).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
+const KEY='pahana-erp-demo-v1';
+let S,seeding=false;
+const ui={tab:{},pdept:'All',pq:'',iq:'',idept:'All',low:false,rf:'',rt:'',gl:'1020',pm:'',rec:'1020',recBal:'',cnt:'FLOOR',jsrc:'All',sm:''};
+const P={cart:[],bd:0,cust:'',pay:'Cash',tend:''};
+
+/* ---------- state ---------- */
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{const t=localStorage.getItem(KEY);if(t){S=JSON.parse(t);return !!S.je}}catch(e){}return false};
+const nextNo=p=>{S.seq[p]=(S.seq[p]||0)+1;return p+'-'+String(S.seq[p]).padStart(5,'0')};
+const cu=()=>S.users.find(u=>u.id===S.cur)||S.users[0];
+const item=sku=>S.items.find(i=>i.sku===sku);
+const sup=id=>S.sups.find(s=>s.id===id)||{name:id};
+const cust=id=>S.custs.find(c=>c.id===id)||{name:id||'Walk-in'};
+const emp=id=>S.emps.find(e=>e.id===id);
+const loc=id=>S.locs.find(l=>l.id===id)||{name:id};
+const audit=(a,d)=>{if(seeding)return;S.audit.unshift({t:new Date().toLocaleString('en-GB'),u:cu().name,a,d});S.audit.length=Math.min(S.audit.length,400)};
+
+/* ---------- ledger ---------- */
+const accName=c=>(S.coa.find(a=>a.c===c)||{n:c}).n;
+const accType=c=>({1:'Asset',2:'Liability',3:'Equity',4:'Income',5:'Expense',6:'Expense'})[c[0]];
+const crNat=c=>'234'.includes(c[0]);
+function bal(c,to,from){let b=0;for(const j of S.je){if(to&&j.date>to)continue;if(from&&j.date<from)continue;for(const l of j.lines)if(l.a===c)b+=l.dr-l.cr}return r2(b)}
+function jnl(date,ref,memo,src,lines){
+  const L=lines.map(([a,dr,cr])=>({a,dr:r2(dr),cr:r2(cr)}));
+  L.forEach(l=>{if(l.dr<0){l.cr=r2(l.cr-l.dr);l.dr=0}if(l.cr<0){l.dr=r2(l.dr-l.cr);l.cr=0}});
+  const F=L.filter(l=>l.dr||l.cr);
+  const d=r2(F.reduce((s,l)=>s+l.dr-l.cr,0));
+  if(Math.abs(d)>0.02)throw new Error('Journal does not balance (difference '+money(d)+')');
+  if(d){const t=F.find(l=>d>0?l.cr:l.dr);if(d>0)t.cr=r2(t.cr+d);else t.dr=r2(t.dr-d)}
+  if(!F.length)throw new Error('Nothing to post');
+  if(S.settings.lock&&date<=S.settings.lock)throw new Error('The period up to '+nice(S.settings.lock)+' is locked');
+  for(const l of F)if(!S.coa.find(a=>a.c===l.a))throw new Error('Unknown account '+l.a);
+  const j={id:nextNo('JE'),date,ref,memo,src,lines:F,by:cu().name};S.je.push(j);return j}
+
+/* ---------- stock ---------- */
+const sk=(s,l)=>s+'|'+l;
+const qty=(s,l)=>S.stock[sk(s,l)]||0;
+const qWhere=(s,f)=>S.locs.filter(f).reduce((t,l)=>t+qty(s,l.id),0);
+const totQ=s=>qWhere(s,()=>true),whQ=s=>qWhere(s,l=>l.site==='WH'),stQ=s=>qWhere(s,l=>l.site==='ST');
+const queuedQ=s=>S.queue.reduce((t,x)=>t+x.lines.filter(l=>l.sku===s).reduce((a,l)=>a+l.qty,0),0);
+function mv(s,l,q,type,ref,date){S.stock[sk(s,l)]=r2(qty(s,l)+q);S.moves.push({date,sku:s,loc:l,q,type,ref})}
+
+/* ---------- tax & payroll rules ---------- */
+function taxOn(gross){const st=S.settings;let vat=0,total=gross;if(st.vatReg){if(st.incl)vat=gross*st.vat/(100+st.vat);else{vat=gross*st.vat/100;total=gross+vat}}total=r2(total);vat=r2(vat);return{total,vat,net:r2(total-vat)}}
+function apit(g){let t=0,lo=0;for(const[up,r]of S.settings.apit){if(g>lo)t+=(Math.min(g,up)-lo)*r/100;lo=up}return r2(t)}
+function payCalc(e,i={}){const st=S.settings,fixed=e.basic+e.bra;
+  const np=r2(fixed/30*(+i.np||0)),ot=r2(e.basic/240*1.5*(+i.ot||0));
+  const epfBase=r2(fixed-np),gross=r2(fixed+e.allow+ot-np);
+  const epfE=r2(epfBase*st.epfE/100),epfR=r2(epfBase*st.epfR/100),etf=r2(epfBase*st.etf/100);
+  const tax=apit(gross),loan=r2(Math.min(e.loanBal||0,e.loan||0)),net=r2(gross-epfE-tax-loan),grat=r2(e.basic/2/12);
+  return{np,ot,epfBase,gross,epfE,epfR,etf,tax,loan,net,grat}}
+const yrs=d=>r2((pd(today())-pd(d))/31557600000);
+
+/* ---------- business postings ---------- */
+function buildSale(cart,bd,custId,pay,date,time,user){
+  const lines=cart.map(c=>{const it=item(c.sku);const g=r2(c.qty*it.price*(1-(+c.ld||0)/100));return{sku:c.sku,name:it.name,qty:c.qty,price:it.price,ld:+c.ld||0,g}});
+  const sub=r2(lines.reduce((s,l)=>s+l.qty*l.price,0)),afterLd=r2(lines.reduce((s,l)=>s+l.g,0));
+  const gross=r2(afterLd*(1-(+bd||0)/100));
+  lines.forEach(l=>l.net=r2(l.g*(1-(+bd||0)/100)));
+  const t=taxOn(gross);
+  return{no:nextNo('RCP'),date,time,user,cust:custId||'',pay,lines,sub,ldisc:r2(sub-afterLd),bdisc:r2(afterLd-gross),bd:+bd||0,...t,status:'New'}}
+function postSale(s){
+  const acc={Cash:'1000',Card:'1040',LankaQR:'1040',Credit:'1100'}[s.pay];
+  let cost=0;for(const l of s.lines){l.cost=r2(item(l.sku).cost*l.qty);cost+=l.cost}cost=r2(cost);
+  jnl(s.date,s.no,'POS sale'+(s.cust?' · '+cust(s.cust).name:''),'POS',[[acc,s.total,0],['4000',0,s.net],['2100',0,s.vat],['5000',cost,0],['1200',0,cost]]);
+  for(const l of s.lines)mv(l.sku,'FLOOR',-l.qty,'Sale',s.no,s.date);
+  if(s.pay==='Credit')S.ar.push({date:s.date,c:s.cust,ref:s.no,memo:'Credit sale',amt:s.total});
+  s.cost=cost;s.status='Posted';S.sales.push(s)}
+function receivePO(po,o){
+  const sp=sup(po.sup),goods=r2(po.lines.reduce((s,l)=>s+l.qty*l.cost,0));
+  const landed=r2((+o.duty||0)+(+o.cess||0)+(+o.pal||0)+(+o.freight||0)),cvat=r2(+o.cvat||0);
+  const vin=sp.vat&&S.settings.vatReg?r2(goods*S.settings.vat/100):0;
+  if(!o.bin)throw new Error('Choose a bin to receive into');
+  const grn=nextNo('GRN');
+  jnl(o.date,grn,'Goods received · '+po.no+' · '+sp.name+(o.inv?' · inv '+o.inv:''),'GRN',[['1200',r2(goods+landed),0],['1300',r2(vin+(S.settings.vatReg?cvat:0)),0],['2000',0,r2(goods+vin)],['1020',0,r2(landed+cvat)],['1200',S.settings.vatReg?0:cvat,0]]);
+  po.lines.forEach(l=>{const it=item(l.sku),v=l.qty*l.cost,alloc=goods?landed*v/goods:0,old=Math.max(totQ(l.sku),0);
+    it.cost=r2((old*it.cost+v+alloc)/(old+l.qty));mv(l.sku,o.bin,l.qty,'GRN',grn,o.date)});
+  S.ap.push({date:o.date,s:po.sup,ref:grn,memo:'Supplier invoice '+(o.inv||po.no),amt:r2(goods+vin)});
+  Object.assign(po,{status:'Received',grn,rdate:o.date,landed,cvat})}
+function paySupplier(o){
+  const amt=r2(o.amt);if(amt<=0)throw new Error('Enter an amount');
+  if(o.method==='Cheque'){if(!o.chq)throw new Error('Enter the cheque number');
+    jnl(o.date,'CHQ '+o.chq,'Cheque issued · '+sup(o.s).name,'AP',[['2000',amt,0],['2050',0,amt]]);
+    S.cheques.push({id:nextNo('CQ'),dir:'Out',no:o.chq,bank:accName(o.bank),acc:o.bank,party:sup(o.s).name,date:o.date,due:o.cdate||o.date,amt,status:'Issued'})}
+  else jnl(o.date,'TT-'+o.date,'Bank transfer · '+sup(o.s).name,'AP',[['2000',amt,0],[o.bank,0,amt]]);
+  S.ap.push({date:o.date,s:o.s,ref:o.method==='Cheque'?'CHQ '+o.chq:'Transfer',memo:'Payment',amt:-amt})}
+function recvCustomer(o){
+  const amt=r2(o.amt);if(amt<=0)throw new Error('Enter an amount');
+  if(o.method==='Cheque'){if(!o.chq)throw new Error('Enter the cheque number');
+    jnl(o.date,'CHQ '+o.chq,'Cheque received · '+cust(o.c).name,'AR',[['1050',amt,0],['1100',0,amt]]);
+    S.cheques.push({id:nextNo('CQ'),dir:'In',no:o.chq,bank:o.cbank||'',party:cust(o.c).name,cid:o.c,date:o.date,due:o.cdate||o.date,amt,status:'In hand'})}
+  else jnl(o.date,o.method==='Cash'?'CASH':'TT','Receipt · '+cust(o.c).name,'AR',[[o.method==='Cash'?'1000':'1020',amt,0],['1100',0,amt]]);
+  S.ar.push({date:o.date,c:o.c,ref:o.method==='Cheque'?'CHQ '+o.chq:o.method,memo:'Payment received',amt:-amt})}
+function transfer(o,lines){
+  if(o.from===o.to)throw new Error('From and to must be different');
+  const L=lines.filter(l=>l.sku&&+l.qty>0);if(!L.length)throw new Error('Add at least one item');
+  for(const l of L)if(+l.qty>qty(l.sku,o.from))throw new Error(`Only ${qn(qty(l.sku,o.from))} of ${item(l.sku).name} in ${loc(o.from).name}`);
+  const no=nextNo('TRF');L.forEach(l=>{mv(l.sku,o.from,-l.qty,'Transfer out',no,o.date);mv(l.sku,o.to,+l.qty,'Transfer in',no,o.date)});
+  S.transfers.push({no,date:o.date,from:o.from,to:o.to,lines:L.map(l=>({sku:l.sku,qty:+l.qty})),by:cu().name});return no}
+function postPayroll(m){
+  if(S.payruns[m])throw new Error('Payroll for '+m+' is already posted');
+  const inp=S.pinp[m]||{},rows=S.emps.filter(e=>e.active).map(e=>({id:e.id,...payCalc(e,inp[e.id])}));
+  const T=k=>r2(rows.reduce((s,r)=>s+r[k],0)),d=monthEnd(m);
+  const j=jnl(d,'PAY-'+m,'Payroll '+m,'PAY',[['6000',T('gross'),0],['6010',T('epfR'),0],['6020',T('etf'),0],['6030',T('grat'),0],['2200',0,r2(T('epfE')+T('epfR'))],['2210',0,T('etf')],['2220',0,T('tax')],['2230',0,T('net')],['1150',0,T('loan')],['2300',0,T('grat')]]);
+  rows.forEach(r=>{const e=emp(r.id);e.loanBal=r2((e.loanBal||0)-r.loan)});
+  S.payruns[m]={m,date:d,rows,je:j.id,paid:'',stat:''}}
+function runDep(m){if(S.depRuns.includes(m))throw new Error('Depreciation for '+m+' is already posted');
+  const amt=r2(S.assets.reduce((s,a)=>s+a.cost/a.life/12,0));
+  jnl(monthEnd(m),'DEP-'+m,'Depreciation '+m,'DEP',[['6200',amt,0],['1510',0,amt]]);S.depRuns.push(m)}
+function ssclFor(from,to){const net=r2(S.sales.filter(s=>s.status==='Posted'&&s.date>=from&&s.date<=to).reduce((a,s)=>a+s.net,0));const liable=r2(net*S.settings.ssclLiable/100);return{net,liable,levy:r2(liable*S.settings.sscl/100)}}
+function postSSCL(m){if(S.ssclRuns.includes(m))throw new Error('SSCL for '+m+' is already posted');
+  const x=ssclFor(m+'-01',monthEnd(m));jnl(monthEnd(m),'SSCL-'+m,'SSCL on turnover '+m,'TAX',[['6120',x.levy,0],['2110',0,x.levy]]);S.ssclRuns.push(m)}
+
+/* ---------- seed ---------- */
+function seed(){
+  seeding=true;
+  const T=today(),CM=T.slice(0,7),PM=prevMonth(CM),O=PM+'-01';
+  S={v:1,seq:{},cur:'U1',online:true,je:[],stock:{},moves:[],sales:[],queue:[],ar:[],ap:[],pos:[],transfers:[],cheques:[],audit:[],payruns:{},pinp:{},depRuns:[],ssclRuns:[],clr:{},counts:[],imports:[],
+  settings:{co:'Lotus Department Store (Pvt) Ltd',addr:'No. 48, Galle Road, Colombo 03',phone:'011 2 345 678',vatNo:'114567890-7000',tin:'114567890',brn:'PV 00123456',vatReg:true,vat:18,incl:true,sscl:2.5,ssclLiable:50,epfE:8,epfR:12,etf:3,lock:'',seats:10,
+    apit:[[150000,0],[233333.33,6],[275000,18],[316666.67,24],[358333.33,30],[1e12,36]]},
+  shift:{start:T+' 08:30',float:10000},
+  coa:[['1000','Cash in hand'],['1020','Commercial Bank – current account'],['1030','Sampath Bank – current account'],['1040','Card & LankaQR clearing'],['1050','Cheques in hand'],['1100','Trade receivables'],['1150','Staff loans & advances'],['1200','Inventory'],['1300','VAT input'],['1500','Furniture, fittings & equipment'],['1510','Accumulated depreciation'],['2000','Trade payables'],['2050','Issued cheques not yet presented'],['2100','VAT output'],['2110','SSCL payable'],['2200','EPF payable'],['2210','ETF payable'],['2220','APIT payable'],['2230','Salaries payable'],['2300','Gratuity provision'],['3000','Stated capital'],['3100','Retained earnings'],['3900','Opening balance equity'],['4000','Sales'],['4100','Other income'],['5000','Cost of sales'],['5100','Stock count adjustments'],['6000','Salaries & wages'],['6010','EPF – employer 12%'],['6020','ETF – employer 3%'],['6030','Gratuity expense'],['6100','Rent'],['6110','Electricity & water'],['6120','SSCL expense'],['6200','Depreciation'],['6300','Bank & card charges'],['6400','General expenses'],['6410','Cash shortages']].map(([c,n])=>({c,n})),
+  users:[{id:'U1',name:'Nimal Perera',role:'Admin',email:'nimal@lotus.lk',active:true},{id:'U2',name:'Dilani Fernando',role:'Accountant',email:'dilani@lotus.lk',active:true},{id:'U3',name:'Kasun Jayasinghe',role:'Cashier',email:'kasun@lotus.lk',active:true},{id:'U4',name:'Fathima Rizvi',role:'Cashier',email:'fathima@lotus.lk',active:true},{id:'U5',name:'Suresh Kumar',role:'Storekeeper',email:'suresh@lotus.lk',active:true},{id:'U6',name:'Ishara Wijesinghe',role:'HR & Payroll',email:'ishara@lotus.lk',active:true}],
+  roles:{'Admin':VIEWS.map(v=>v[0]),'Accountant':['dashboard','inventory','purchasing','sales','banking','accounting','reports','import'],'Cashier':['pos','sales'],'Storekeeper':['inventory','purchasing','warehouse','import'],'HR & Payroll':['dashboard','payroll','import']},
+  locs:[['A-01','WH','Main warehouse · Rack A-01 (dry food)'],['A-02','WH','Main warehouse · Rack A-02 (household)'],['B-01','WH','Main warehouse · Rack B-01 (clothing)'],['B-02','WH','Main warehouse · Rack B-02 (stationery & toys)'],['C-01','WH','Main warehouse · Cage C-01 (electronics)'],['FLOOR','ST','Colombo 03 store · Shop floor'],['BACK','ST','Colombo 03 store · Back room']].map(([id,site,name])=>({id,site,name})),
+  sites:{WH:'Main warehouse – Kelaniya',ST:'Colombo 03 store'},
+  depts:['Grocery','Clothing','Household','Cosmetics','Electronics','Stationery','Toys'],
+  sups:[{id:'S1',name:'Lanka Wholesale Foods',vat:true,phone:'011 2 911 220',terms:30},{id:'S2',name:'Colombo Garment Traders',vat:true,phone:'011 2 455 870',terms:45},{id:'S3',name:'Island Home Supplies',vat:true,phone:'031 2 233 410',terms:30},{id:'S4',name:'Shenzhen Home Appliance Co. (import)',vat:false,phone:'+86 755 0000 1234',terms:0},{id:'S5',name:'Lanka Paper Products',vat:true,phone:'011 2 600 515',terms:30}],
+  custs:[{id:'C1',name:'Hilltop Guest House',phone:'081 2 224 990',limit:250000},{id:'C2',name:'Green Lane Montessori',phone:'011 2 812 330',limit:100000},{id:'C3',name:'Seaside Catering Services',phone:'091 2 245 118',limit:300000}],
+  assets:[{id:'FA1',name:'Shop fittings & shelving',cost:3800000,life:10,date:'2023-04-01'},{id:'FA2',name:'POS terminals, printers & scanners',cost:1250000,life:5,date:'2024-01-15'},{id:'FA3',name:'Warehouse racking',cost:1450000,life:10,date:'2023-04-01'}],
+  emps:[['E1','Nimal Perera','General Manager','198012345678','100234561','2016-02-01',420000,25000,0],['E2','Dilani Fernando','Accountant','198845612378','100456782','2019-06-10',210000,15000,0],['E3','Kasun Jayasinghe','Cashier','199912345670','','2023-03-01',68000,5000,0],['E4','Fathima Rizvi','Cashier','200045678912','','2024-01-08',68000,5000,0],['E5','Suresh Kumar','Storekeeper','199234567891','100789123','2020-09-01',92000,7500,10000],['E6','Ishara Wijesinghe','HR & Payroll Executive','199556781234','100912345','2021-11-15',115000,7500,0],['E7','Ruwan Bandara','Sales Assistant','199834567812','','2022-05-02',58000,4000,0],['E8','Tharindu Silva','Warehouse Assistant','200112378945','','2025-02-17',60000,4000,0]].map(([id,name,desig,nic,tin,join,basic,allow,loan],i)=>({id,epf:String(101+i),name,desig,nic,tin,join,basic,bra:3500,allow,loan,loanBal:loan?60000:0,bank:i%2?'Sampath Bank':'Commercial Bank',acct:'80'+String(1234567+i*7919).slice(0,8),active:true})),
+  items:[]};
+  const IT=[['G001','Samba rice 5kg','Grocery',1650,1180,40,'S1','','',300,140,'A-01'],['G002','Red raw rice 5kg','Grocery',1450,1020,40,'S1','','',260,120,'A-01'],['G003','Ceylon black tea 400g','Grocery',1190,820,30,'S1','','',200,90,'A-01'],['G004','Coconut oil 1L','Grocery',980,690,40,'S1','','',220,110,'A-01'],['G005','Red lentils (dhal) 1kg','Grocery',520,360,50,'S1','','',300,130,'A-01'],['G006','Full cream milk powder 400g','Grocery',1280,940,80,'S1','','',30,40,'A-01'],['G007','Wheat flour 1kg','Grocery',270,190,60,'S1','','',300,120,'A-01'],['G008','White sugar 1kg','Grocery',320,235,60,'S1','','',260,120,'A-01'],
+  ['C001',"Men's cotton shirt – Blue M",'Clothing',3450,1900,10,'S2','M','Blue',40,18,'B-01'],['C002',"Men's cotton shirt – Blue L",'Clothing',3450,1900,10,'S2','L','Blue',36,16,'B-01'],['C003',"Women's linen kurta – Green S",'Clothing',4200,2300,8,'S2','S','Green',30,12,'B-01'],['C004',"Women's linen kurta – Green M",'Clothing',4200,2300,8,'S2','M','Green',30,12,'B-01'],['C005',"Kids' T-shirt – Yellow 8Y",'Clothing',1350,650,12,'S2','8Y','Yellow',50,24,'B-01'],['C006','Batik sarong','Clothing',2250,1200,20,'S2','Free','Mixed',6,10,'B-01'],
+  ['H001','Non-stick frying pan 26cm','Household',5900,3600,6,'S3','','',20,10,'A-02'],['H002','Storage box set (5 pcs)','Household',1850,1050,10,'S3','','',40,20,'A-02'],['H003','Bath towel – White','Household',1650,900,15,'S3','','White',60,25,'A-02'],['H004','Dishwash liquid 500ml','Household',495,330,40,'S3','','',150,60,'A-02'],
+  ['K001','Herbal shampoo 400ml','Cosmetics',1150,740,60,'S3','','',25,30,'A-02'],['K002','Sandalwood soap 100g','Cosmetics',245,150,80,'S3','','',300,120,'A-02'],
+  ['E001','Electric kettle 1.7L','Electronics',7450,4900,8,'S4','','',6,6,'C-01'],['E002','Steam iron 2000W','Electronics',8900,5800,8,'S4','','',4,5,'C-01'],['E003','LED bulb 9W','Electronics',650,380,60,'S4','','',60,50,'C-01'],
+  ['S001','Exercise book 120 pages','Stationery',210,130,100,'S5','','',400,150,'B-02'],['S002','Ballpoint pens – box of 10','Stationery',450,270,40,'S5','','',120,50,'B-02'],['T001','Wooden puzzle set','Toys',2100,1150,10,'S5','','',0,7,'B-02']];
+  let inv=0;
+  IT.forEach(([sku,name,dept,price,cost,reorder,sp,size,colour,wq,fq,bin],i)=>{S.items.push({sku,name,dept,bc:'4796'+String(100000001+i*137).slice(0,9),price,cost,reorder,sup:sp,size,colour,unit:'Each',active:true});inv+=(wq+fq)*cost;
+    if(wq)mv(sku,bin,wq,'Opening',
+'OPEN',O);if(fq)mv(sku,'FLOOR',fq,'Opening','OPEN',O)});
+  const ob=[['1000',350000,0],['1020',6800000,0],['1030',2400000,0],['1100',127500,0],['1150',60000,0],['1200',inv,0],['1500',6500000,0],['1510',0,980000],['2000',0,1230000],['3000',0,10000000]];
+  const dr=ob.reduce((s,l)=>s+l[1]-l[2],0);ob.push(['3100',0,dr]);
+  jnl(O,'OPEN','Opening balances','OPEN',ob);
+  S.ar.push({date:O,c:'C1',ref:'OPEN',memo:'Opening balance',amt:85000},{date:O,c:'C2',ref:'OPEN',memo:'Opening balance',amt:42500});
+  S.ap.push({date:O,s:'S1',ref:'OPEN',memo:'Opening balance',amt:640000},{date:O,s:'S2',ref:'OPEN',memo:'Opening balance',amt:380000},{date:O,s:'S5',ref:'OPEN',memo:'Opening balance',amt:210000});
+  S.pinp[PM]={E3:{ot:12},E4:{ot:8},E7:{np:1}};
+  const po=(date,sp,lines,no)=>{const p={no:nextNo('PO'),date,sup:sp,lines:lines.map(([sku,q])=>({sku,qty:q,cost:item(sku).cost})),status:'Open'};S.pos.push(p);return p};
+  let po1,po2;
+  const EV=[
+    [addDays(O,2),()=>jnl(addDays(O,2),'RENT','Store & warehouse rent – '+PM,'EXP',[['6100',450000,0],['1020',0,450000]])],
+    [addDays(O,6),()=>transfer({date:addDays(O,6),from:'A-01',to:'FLOOR'},['G001','G002','G003','G004','G005','G007','G008'].map(s=>({sku:s,qty:60})))],
+    [addDays(O,9),()=>jnl(addDays(O,9),'CEB','Electricity & water – '+PM,'EXP',[['6110',118250,0],['1020',0,118250]])],
+    [addDays(O,12),()=>transfer({date:addDays(O,12),from:'B-01',to:'FLOOR'},['C001','C002','C003','C004','C005'].map(s=>({sku:s,qty:14})))],
+    [addDays(O,12),()=>transfer({date:addDays(O,12),from:'A-02',to:'FLOOR'},[{sku:'H001',qty:8},{sku:'H002',qty:15},{sku:'K001',qty:10}])],
+    [addDays(O,12),()=>transfer({date:addDays(O,12),from:'B-02',to:'FLOOR'},[{sku:'S001',qty:120},{sku:'S002',qty:40}])],
+    [addDays(T,-3),()=>transfer({date:addDays(T,-3),from:'A-01',to:'FLOOR'},['G001','G002','G003','G004','G005','G007','G008'].map(s=>({sku:s,qty:50})).concat([{sku:'G006',qty:12}]))],
+    [addDays(T,-3),()=>transfer({date:addDays(T,-3),from:'B-01',to:'FLOOR'},['C001','C002','C003','C004','C005'].map(s=>({sku:s,qty:10})))],
+    [addDays(T,-3),()=>transfer({date:addDays(T,-3),from:'A-02',to:'FLOOR'},[{sku:'H001',qty:6},{sku:'H002',qty:12},{sku:'H003',qty:20},{sku:'H004',qty:40}])],
+    [addDays(O,13),()=>{po1=po(addDays(O,13),'S1',[['G001',100],['G003',60],['G005',120],['G008',150]])}],
+    [addDays(O,15),()=>receivePO(po1,{date:addDays(O,15),bin:'A-01',inv:'LWF/8841'})],
+    [addDays(O,16),()=>transfer({date:addDays(O,16),from:'A-02',to:'FLOOR'},[{sku:'H004',qty:40},{sku:'K002',qty:80},{sku:'H003',qty:15}])],
+    [addDays(O,17),()=>recvCustomer({date:addDays(O,17),c:'C1',amt:85000,method:'Cheque',chq:'004512',cbank:'Bank of Ceylon – Kandy',cdate:addDays(T,3)})],
+    [addDays(O,21),()=>transfer({date:addDays(O,21),from:'A-01',to:'FLOOR'},['G001','G002','G004','G005','G007','G008'].map(s=>({sku:s,qty:60})))],
+    [addDays(O,24),()=>paySupplier({date:addDays(O,24),s:'S1',amt:640000,method:'Bank transfer',bank:'1020'})],
+    [addDays(O,26),()=>paySupplier({date:addDays(O,26),s:'S2',amt:380000,method:'Cheque',bank:'1030',chq:'771203',cdate:addDays(T,5)})],
+    [monthEnd(PM),()=>{postPayroll(PM);runDep(PM);postSSCL(PM)}],
+    [addDays(T,-9),()=>{po2=po(addDays(T,-9),'S4',[['E001',40],['E002',30],['E003',200]])}],
+    [addDays(T,-6),()=>receivePO(po2,{date:addDays(T,-6),bin:'C-01',inv:'SZ-2611-07',duty:95000,cess:38000,pal:21000,freight:46000,cvat:108450})],
+    [addDays(T,-5),()=>transfer({date:addDays(T,-5),from:'C-01',to:'FLOOR'},[{sku:'E001',qty:12},{sku:'E002',qty:10},{sku:'E003',qty:60}])],
+    [CM+'-01',()=>{jnl(CM+'-01','RENT','Store & warehouse rent – '+CM,'EXP',[['6100',450000,0],['1020',0,450000]]);const r=S.payruns[PM];jnl(CM+'-01','SAL-'+PM,'Salary bank transfer – '+PM,'PAY',[['2230',r2(r.rows.reduce((s,x)=>s+x.net,0)),0],['1020',0,r2(r.rows.reduce((s,x)=>s+x.net,0))]]);r.paid=CM+'-01'}],
+    [addDays(T,-2),()=>{const b=bal('1040');if(b>0){const c=r2(b*0.025);jnl(addDays(T,-2),'SETTLE','Card & LankaQR settlement','BANK',[['1020',r2(b-c),0],['6300',c,0],['1040',0,b]])}}],
+    [addDays(T,-1),()=>{po(addDays(T,-1),'S2',[['C006',40],['C001',20],['C002',20]]);recvCustomer({date:addDays(T,-1),c:'C2',amt:42500,method:'Bank transfer'})}]
+  ].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+  let rs_=7;const rnd=()=>{rs_=(rs_*1664525+1013904223)%4294967296;return rs_/4294967296};
+  const pool=[];S.items.forEach(it=>{const w={Grocery:5,Cosmetics:3,Household:2,Clothing:2,Stationery:2,Electronics:1,Toys:1}[it.dept];for(let k=0;k<w;k++)pool.push(it.sku)});
+  for(let d=O;d<=T;d=addDays(d,1)){
+    EV.filter(e=>e[0]===d).forEach(e=>e[1]());
+    if(d<addDays(O,1))continue;
+    const wk=pd(d).getDay(),n=d===T?6:Math.round(9+rnd()*7+(wk===0||wk===6?6:0));
+    for(let k=0;k<n;k++){const cart=[],nl=1+Math.floor(rnd()*4);
+      for(let x=0;x<nl;x++){const s=pool[Math.floor(rnd()*pool.length)];if(cart.find(c=>c.sku===s))continue;const q=item(s).dept==='Grocery'?1+Math.floor(rnd()*3):1;if(qty(s,'FLOOR')>=q)cart.push({sku:s,qty:q})}
+      if(!cart.length)continue;const pr=rnd();const pay=pr<.55?'Cash':pr<.8?'Card':pr<.95?'LankaQR':'Credit';
+      const h=9+Math.floor(k*11/n);const sale=buildSale(cart,0,pay==='Credit'?(rnd()<.6?'C3':'C1'):'',pay,d,pad(h)+':'+pad(Math.floor(rnd()*60)),rnd()<.5?'U3':'U4');postSale(sale)}}
+  S.audit.unshift({t:new Date().toLocaleString('en-GB'),u:'System',a:'Demo data loaded',d:'Opening balances from '+nice(O)});
+  seeding=false;save()}
+
+/* ---------- ui helpers ---------- */
+const VIEWS=[['dashboard','Dashboard'],['pos','Point of sale'],['inventory','Inventory'],['purchasing','Purchasing'],['warehouse','Warehouse'],['sales','Sales & customers'],['banking','Banking & cheques'],['accounting','Accounting'],['reports','Reports'],['payroll','Payroll'],['import','Data import'],['users','Users & roles'],['settings','Settings']];
+function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast on'+(err?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',3200)}
+let MB=[],MG=0;
+function modal(title,body,btns,wide){MG++;$('#mt').textContent=title;$('#mb').innerHTML=body;MB=btns||[];$('#mf').innerHTML=MB.map((b,i)=>`<button class="btn ${b.c||'pri'}" data-mbtn="${i}">${esc(b.l)}</button>`).join('')+`<button class="btn ghost" data-act="close">Close</button>`;$('#md').classList.toggle('wide',!!wide);$('#ov').classList.add('on');const f=$('#mb').querySelector('input,select,textarea');if(f)setTimeout(()=>f.focus(),30)}
+const closeM=()=>{$('#ov').classList.remove('on');LE=null};
+function fld(f){const v=f.v??'',id='f_'+f.k;let i;
+  if(f.t==='select')i=`<select name="${f.k}" id="${id}">${f.o.map(o=>{const[a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`}).join('')}</select>`;
+  else if(f.t==='check')i=`<input type="checkbox" name="${f.k}" id="${id}"${v?' checked':''}>`;
+  else if(f.t==='area')i=`<textarea name="${f.k}" id="${id}" rows="${f.rows||6}"${f.ro?' readonly':''}>${esc(v)}</textarea>`;
+  else i=`<input name="${f.k}" id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.t==='number'?' step="any" inputmode="decimal"':''}${f.ro?' readonly':''}>`;
+  return`<label class="fld${f.w?' w2':''}"><span>${esc(f.l)}</span>${i}</label>`}
+const form=fs=>`<div class="form">${fs.map(fld).join('')}</div>`;
+function vals(root){const o={};root.querySelectorAll('[name]').forEach(e=>{o[e.name]=e.type==='checkbox'?e.checked:e.type==='number'?(e.value===''?0:+e.value):e.value.trim()});return o}
+const hd=(t,p,a='')=>`<div class="hd"><div><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div><div class="row">${a}</div></div>`;
+const tabs=(v,list)=>{const cur=ui.tab[v]||list[0];return[`<div class="tabs" role="tablist">${list.map(t=>`<button role="tab" class="${t===cur?'on':''}" data-act="tab" data-v="${v}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`,cur]};
+function tbl(cols,rows,o={}){if(!rows.length)return`<div class="empty">${esc(o.empty||'Nothing here yet')}</div>`;
+  return`<div class="scroll"><table class="t${o.stack?' stack':''}"><thead><tr>${cols.map(c=>`<th class="${c.n?'num':''}">${esc(c.l??c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.attr||''}>${r.map((c,i)=>`<td class="${cols[i]&&cols[i].n?'num':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody>${o.foot?`<tfoot><tr>${o.foot.map((c,i)=>`<td class="${cols[i]&&cols[i].n?'num':''}">${c}</td>`).join('')}</tr></tfoot>`:''}</table></div>`}
+const R=(cells,attr)=>{cells.attr=attr;return cells};
+const pill=(t,k)=>`<span class="pill ${k||''}">${esc(t)}</span>`;
+const opts=(arr,v)=>arr.map(o=>{const[a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`}).join('');
+const itemOpts=()=>[['','Choose item…'],...S.items.map(i=>[i.sku,i.sku+' · '+i.name])];
+const accOpts=f=>S.coa.filter(a=>!f||f(a.c)).map(a=>[a.c,a.c+' · '+a.n]);
+const bankOpts=()=>accOpts(c=>c==='1020'||c==='1030');
+const range=()=>{const t=today();return[ui.rf||t.slice(0,7)+'-01',ui.rt||t]};
+const rangeBar=()=>{const[f,t]=range();return`<div class="row"><label class="small muted">From <input type="date" class="in sm" data-ch="rf" value="${f}"></label><label class="small muted">To <input type="date" class="in sm" data-ch="rt" value="${t}"></label></div>`};
+const arBal=c=>r2(S.ar.filter(x=>x.c===c).reduce((s,x)=>s+x.amt,0));
+const apBal=s=>r2(S.ap.filter(x=>x.s===s).reduce((a,x)=>a+x.amt,0));
+
+/* line editor used by POs, transfers and journals */
+let LE=null;
+function leRender(){if(!LE)return;const el=$('#le');if(!el)return;
+  el.innerHTML=`<div class="scroll"><table class="t"><thead><tr>${LE.cols.map(c=>`<th>${esc(c.l)}</th>`).join('')}<th></th></tr></thead><tbody>${LE.rows.map((r,i)=>`<tr>${LE.cols.map(c=>`<td>${c.t==='select'?`<select class="in sm" data-le="${i}:${c.k}">${opts(c.o(),r[c.k])}</select>`:`<input class="in sm" type="${c.t||'number'}" step="any" style="width:${c.w||110}px" data-le="${i}:${c.k}" value="${esc(r[c.k]??'')}">`}</td>`).join('')}<td><button class="btn sm ghost" data-act="leDel" data-i="${i}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table></div><div class="row" style="justify-content:space-between;margin-top:8px"><button class="btn sm" data-act="leAdd">Add line</button><div id="lefoot">${LE.foot(LE.rows)}</div></div>`}
+function lineEditor(cols,rows,foot,blank){LE={cols,rows,foot,blank};leRender()}
+
+/* ---------- views ---------- */
+const V={};
+V.dashboard=()=>{
+  const t=today(),m=t.slice(0,7),posted=S.sales.filter(s=>s.status==='Posted');
+  const sum=(a,k)=>r2(a.reduce((x,y)=>x+y[k],0));
+  const tod=posted.filter(s=>s.date===t),mtd=posted.filter(s=>s.date.startsWith(m));
+  const mNet=sum(mtd,'net'),mCost=sum(mtd,'cost'),gm=mNet?(mNet-mCost)/mNet*100:0;
+  const cash=r2(['1000','1020','1030','1040'].reduce((s,c)=>s+bal(c),0)),low=S.items.filter(i=>totQ(i.sku)<=i.reorder);
+  const days=[...Array(14)].map((_,i)=>addDays(t,i-13)),dv=days.map(d=>sum(posted.filter(s=>s.date===d),'total')),mx=Math.max(...dv,1);
+  const dep={};mtd.forEach(s=>s.lines.forEach(l=>{const d=item(l.sku).dept;dep[d]=(dep[d]||0)+l.net}));const dl=Object.entries(dep).sort((a,b)=>b[1]-a[1]),dmx=Math.max(1,...dl.map(x=>x[1]));
+  const due=S.cheques.filter(c=>(c.status==='In hand'||c.status==='Issued')&&c.due<=addDays(t,7)).sort((a,b)=>a.due<b.due?-1:1);
+  return hd('Good day, '+esc(cu().name.split(' ')[0]),esc(S.settings.co)+' · '+nice(t))+
+  `<div class="kpis">
+   <div class="kpi hot"><span>Sales today</span><b>${rs(sum(tod,'total'))}</b><small>${tod.length} receipts${S.queue.length?` · ${S.queue.length} waiting to sync`:''}</small></div>
+   <div class="kpi"><span>Sales this month</span><b>${rs(sum(mtd,'total'))}</b><small>Gross margin ${gm.toFixed(1)}% before VAT</small></div>
+   <div class="kpi"><span>Cash, bank & card clearing</span><b>${rs(cash)}</b><small>Cheques in hand ${rs(bal('1050'))}</small></div>
+   <div class="kpi"><span>Stock at cost</span><b>${rs(bal('1200'))}</b><small>${low.length} items at or below reorder level</small></div>
+   <div class="kpi"><span>Owed by customers</span><b>${rs(bal('1100'))}</b><small>${S.custs.filter(c=>arBal(c.id)>0).length} credit accounts</small></div>
+   <div class="kpi"><span>Owed to suppliers</span><b>${rs(-bal('2000'))}</b><small>Issued cheques ${rs(-bal('2050'))}</small></div>
+   <div class="kpi"><span>VAT output this month</span><b>${rs(-bal('2100',t,m+'-01'))}</b><small>Standard rate ${S.settings.vat}%</small></div>
+   <div class="kpi"><span>EPF, ETF & APIT due</span><b>${rs(-bal('2200')-bal('2210')-bal('2220'))}</b><small>From last payroll</small></div>
+  </div>
+  <div class="grid g2">
+   <div class="card"><h2>Sales, last 14 days</h2><p class="muted small" style="margin:4px 0 0">Including VAT · today in magenta</p>
+    <div class="bars">${days.map((d,i)=>`<div class="${d===t?'today':''}" title="${nice(d)}: ${rs(dv[i])}"><i style="height:${(dv[i]/mx*100).toFixed(1)}%"></i><em>${pd(d).getDate()}</em></div>`).join('')}</div></div>
+   <div class="card"><h2>This month by department</h2><p class="muted small" style="margin:4px 0 6px">Net of discounts, including VAT</p>
+    ${dl.map(([d,v])=>`<div class="hbar"><span>${esc(d)}</span><span><i style="width:${(v/dmx*100).toFixed(1)}%"></i></span><span class="num">${rs(v)}</span></div>`).join('')||'<div class="empty">No sales yet this month</div>'}</div>
+   <div class="card"><h2>Cheques due within 7 days</h2>${tbl(['Due','Cheque','Party',{l:'Amount',n:1},'Status'],due.map(c=>[nice(c.due),esc(c.dir+' · '+c.no),esc(c.party),money(c.amt),pill(c.status,c.due<=t?'warn':'')]),{empty:'No cheques due this week'})}</div>
+   <div class="card"><h2>Reorder now</h2>${tbl(['Item',{l:'On hand',n:1},{l:'Reorder at',n:1}],low.slice(0,8).map(i=>[esc(i.name),qn(totQ(i.sku)),qn(i.reorder)]),{empty:'All items above reorder level'})}${low.length?`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="go" data-v="reports" data-t="Reorder">Open reorder report</button></div>`:''}</div>
+  </div>`};
+
+V.pos=()=>{const sh=S.shift;
+  return hd('Point of sale',`Till 1 · ${esc(cu().name)} · shift from ${esc(sh.start.slice(11))}${S.online?'':' · <b style="color:var(--acc)">Offline – sales are kept on this till and sync when the connection returns</b>'}`,`<button class="btn" data-act="cashup">Cash-up & close shift</button>`)+
+  `<div class="pos"><section><input id="posq" class="in" placeholder="Scan a barcode or type to search, then press Enter" data-in="posq" value="${esc(ui.pq)}" autocomplete="off">
+   <div class="chips">${['All',...S.depts].map(d=>`<button class="chip ${ui.pdept===d?'on':''}" data-act="pdept" data-d="${esc(d)}">${esc(d)}</button>`).join('')}</div>
+   <div class="tiles" id="tiles"></div></section>
+   <aside class="card cart" id="cart"></aside></div>`};
+function renderTiles(){const el=$('#tiles');if(!el)return;const q=ui.pq.toLowerCase();
+  const L=S.items.filter(i=>i.active&&(ui.pdept==='All'||i.dept===ui.pdept)&&(!q||i.name.toLowerCase().includes(q)||i.sku.toLowerCase().includes(q)||i.bc.includes(q)));
+  el.innerHTML=L.map(i=>{const a=qty(i.sku,'FLOOR')-queuedQ(i.sku)-(P.cart.find(c=>c.sku===i.sku)?.qty||0);return`<button class="tile ${a<=0?'out':''}" data-act="add" data-sku="${i.sku}"><b>${esc(i.name)}</b><span class="p">${money(i.price)}</span><small>${esc(i.sku)} · ${a>0?qn(a)+' on floor':'Out on floor'}</small></button>`}).join('')||'<div class="empty">No items match</div>'}
+function cartTotals(){const c=P.cart.map(x=>({...x}));if(!c.length)return null;
+  const lines=c.map(x=>{const it=item(x.sku);return r2(x.qty*it.price*(1-(+x.ld||0)/100))});const sub=r2(c.reduce((s,x)=>s+x.qty*item(x.sku).price,0)),aft=r2(lines.reduce((a,b)=>a+b,0)),g=r2(aft*(1-(+P.bd||0)/100));return{sub,disc:r2(sub-g),...taxOn(g)}}
+function renderTotals(){const el=$('#ctot');if(!el)return;const t=cartTotals();if(!t){el.innerHTML='';return}
+  const ch=P.pay==='Cash'&&+P.tend?r2(+P.tend-t.total):null;
+  el.innerHTML=`<div class="r"><span>Subtotal</span><span class="num">${money(t.sub)}</span></div>${t.disc?`<div class="r"><span>Discounts</span><span class="num">−${money(t.disc)}</span></div>`:''}<div class="r muted small"><span>VAT ${S.settings.vat}% ${S.settings.incl?'included':'added'}</span><span class="num">${money(t.vat)}</span></div><div class="r big"><span>Total</span><span class="num">Rs ${money(t.total)}</span></div>${ch!==null?`<div class="r"><span>${ch<0?'Still due':'Change'}</span><b class="num">${money(Math.abs(ch))}</b></div>`:''}`}
+function renderCart(){const el=$('#cart');if(!el)return;
+  el.innerHTML=`<div class="row" style="justify-content:space-between"><h2>Current bill</h2>${P.cart.length?'<button class="btn sm ghost" data-act="clearCart">Clear</button>':''}</div>
+  <div>${P.cart.map((c,i)=>{const it=item(c.sku);return`<div class="cl"><div><b>${esc(it.name)}</b><div class="muted small">${money(it.price)} each${c.ld?` · ${c.ld}% off`:''}</div></div><div class="num"><b>${money(c.qty*it.price*(1-(+c.ld||0)/100))}</b></div>
+   <div class="q"><button data-act="qty" data-i="${i}" data-d="-1" aria-label="Less">−</button><b style="min-width:28px;text-align:center">${qn(c.qty)}</b><button data-act="qty" data-i="${i}" data-d="1" aria-label="More">+</button></div>
+   <label class="small muted" style="text-align:right">Line % off <input class="in sm" style="width:64px" type="number" min="0" max="100" data-lch="${i}" value="${esc(c.ld||'')}"></label></div>`}).join('')||'<div class="empty">Scan or tap items to start a bill</div>'}</div>
+  ${P.cart.length?`<div class="row" style="margin:10px 0;justify-content:space-between"><label class="small muted">Bill % off <input class="in sm" style="width:72px" type="number" min="0" max="100" data-in="bd" value="${esc(P.bd||'')}"></label>
+   <label class="small muted">Customer <select class="in sm" style="width:auto" data-ch="pcust">${opts([['','Walk-in'],...S.custs.map(c=>[c.id,c.name])],P.cust)}</select></label></div>`:''}
+  <div class="tot" id="ctot"></div>
+  ${P.cart.length?`<div class="pays">${['Cash','Card','LankaQR','Credit'].map(p=>`<button class="${P.pay===p?'on':''}" data-act="pay" data-p="${p}">${p==='Credit'?'On account':p}</button>`).join('')}</div>
+   ${P.pay==='Cash'?`<label class="fld">Cash received<input type="number" inputmode="decimal" data-in="tend" value="${esc(P.tend)}" placeholder="Leave blank for exact cash"></label>`:''}
+   <button class="btn acc" style="width:100%;margin-top:10px;min-height:52px;font-size:17px" data-act="checkout">Complete sale</button>`:''}`;
+  renderTotals();renderTiles()}
+function receipt(s){const st=S.settings;
+  return`<div class="rcpt"><div class="c"><b>${esc(st.co)}</b><br>${esc(st.addr)}<br>Tel ${esc(st.phone)}<br>${st.vatReg?'VAT reg. '+esc(st.vatNo)+'<br>TAX INVOICE':'INVOICE'}</div><hr>
+  <div class="r"><span>${esc(s.no)}</span><span>${nice(s.date)} ${esc(s.time)}</span></div><div>Cashier: ${esc((S.users.find(u=>u.id===s.user)||{}).name||'')}</div>${s.cust?`<div>Customer: ${esc(cust(s.cust).name)}</div>`:''}<hr>
+  ${s.lines.map(l=>`<div>${esc(l.name)}</div><div class="r"><span>&nbsp;${qn(l.qty)} x ${money(l.price)}${l.ld?' -'+l.ld+'%':''}</span><span>${money(l.g)}</span></div>`).join('')}<hr>
+  ${s.ldisc||s.bdisc?`<div class="r"><span>Discounts</span><span>-${money(s.ldisc+s.bdisc)}</span></div>`:''}
+  <div class="r"><b>TOTAL</b><b>Rs ${money(s.total)}</b></div><div class="r"><span>VAT ${st.vat}% ${st.incl?'incl.':''}</span><span>${money(s.vat)}</span></div><div class="r"><span>Paid by</span><span>${s.pay==='Credit'?'On account':esc(s.pay)}</span></div>
+  ${s.tendered?`<div class="r"><span>Cash</span><span>${money(s.tendered)}</span></div><div class="r"><span>Change</span><span>${money(s.change)}</span></div>`:''}
+  <hr><div class="c">${s.status==='Queued'?'Saved offline – will sync<br>':''}Thank you – come again!<br>ස්තූතියි · நன்றி</div></div>`}
+
+V.inventory=()=>{const q=ui.iq.toLowerCase();
+  const L=S.items.filter(i=>(ui.idept==='All'||i.dept===ui.idept)&&(!q||i.name.toLowerCase().includes(q)||i.sku.toLowerCase().includes(q)||i.bc.includes(q))&&(!ui.low||totQ(i.sku)<=i.reorder));
+  const val=L.reduce((s,i)=>s+totQ(i.sku)*i.cost,0);
+  return hd('Inventory',`${S.items.length} items · stock value ${rs(S.items.reduce((s,i)=>s+totQ(i.sku)*i.cost,0))} at weighted average cost`,`<button class="btn pri" data-act="itemNew">New item</button>`)+
+  `<div class="row" style="margin-bottom:12px"><input class="in" style="max-width:320px" placeholder="Search name, SKU or barcode" data-in="iq" value="${esc(ui.iq)}"><select class="in" style="width:auto" data-ch="idept">${opts(['All',...S.depts],ui.idept)}</select><label class="row small"><input type="checkbox" data-ch="low" ${ui.low?'checked':''}> At or below reorder level</label></div>
+  <div class="card" id="itbl">${tbl(['SKU','Item','Department','Size / colour',{l:'Price',n:1},{l:'Avg cost',n:1},{l:'Warehouse',n:1},{l:'Store',n:1},{l:'Value',n:1},'Status'],
+   L.map(i=>{const t=totQ(i.sku);return R([esc(i.sku),esc(i.name),esc(i.dept),esc([i.size,i.colour].filter(Boolean).join(' · ')),money(i.price),money(i.cost),qn(whQ(i.sku)),qn(stQ(i.sku)),money(t*i.cost),t<=0?pill('Out of stock','bad'):t<=i.reorder?pill('Reorder','warn'):pill('OK','ok')],` class="click" data-act="item" data-sku="${i.sku}"`)}),{foot:['','Total','','','','','','',money(val),'']})}</div>`};
+
+V.purchasing=()=>{const[T,cur]=tabs('purchasing',['Purchase orders','Suppliers','Supplier ledger']);let b='';
+  if(cur==='Purchase orders')b=tbl(['PO','Date','Supplier',{l:'Lines',n:1},{l:'Value',n:1},'Status',''],[...S.pos].reverse().map(p=>[esc(p.no),nice(p.date),esc(sup(p.sup).name),p.lines.length,money(p.lines.reduce((s,l)=>s+l.qty*l.cost,0)),p.status==='Open'?pill('Open','warn'):pill('Received '+nice(p.rdate),'ok'),p.status==='Open'?`<button class="btn sm pri" data-act="grn" data-no="${p.no}">Receive goods</button>`:`<button class="btn sm" data-act="poView" data-no="${p.no}">View</button>`]));
+  if(cur==='Suppliers')b=tbl(['Supplier','VAT registered','Phone',{l:'Terms (days)',n:1},{l:'Balance owed',n:1},''],S.sups.map(s=>[esc(s.name),s.vat?'Yes':'No',esc(s.phone),s.terms,money(apBal(s.id)),`<div class="row"><button class="btn sm pri" data-act="paySup" data-id="${s.id}">Pay</button><button class="btn sm" data-act="supStmt" data-id="${s.id}">Statement</button></div>`]),{stack:1});
+  if(cur==='Supplier ledger')b=tbl(['Date','Supplier','Reference','Detail',{l:'Amount',n:1}],[...S.ap].reverse().map(x=>[nice(x.date),esc(sup(x.s).name),esc(x.ref),esc(x.memo),money(x.amt)]));
+  return hd('Purchasing','Orders, goods received with landed cost, and what you owe suppliers',`<button class="btn" data-act="supNew">New supplier</button><button class="btn pri" data-act="poNew">New purchase order</button>`)+T+`<div class="card">${b}</div>`};
+
+V.warehouse=()=>{const[T,cur]=tabs('warehouse',['Stock by location','Transfers','Stock count','Locations']);let b='';
+  if(cur==='Stock by location'){const L=S.locs;b=tbl(['Item',...L.map(l=>({l:l.id,n:1})),{l:'Total',n:1}],S.items.map(i=>[esc(i.name),...L.map(l=>qty(i.sku,l.id)?qn(qty(i.sku,l.id)):'<span class="muted">–</span>'),`<b>${qn(totQ(i.sku))}</b>`]))+`<p class="small muted">${L.map(l=>`<b>${esc(l.id)}</b> ${esc(l.name)}`).join(' · ')}</p>`}
+  if(cur==='Transfers')b=tbl(['Transfer','Date','From','To','Items','By',''],[...S.transfers].reverse().map(t=>[esc(t.no),nice(t.date),esc(t.from),esc(t.to),esc(t.lines.map(l=>qn(l.qty)+' × '+item(l.sku).name).join(', ')),esc(t.by),`<button class="btn sm" data-act="pick" data-no="${t.no}">Pick list</button>`]),{stack:1,empty:'No transfers yet'});
+  if(cur==='Stock count'){const L=S.items.filter(i=>qty(i.sku,ui.cnt)||loc(ui.cnt).site==='ST'||true);
+    b=`<div class="row" style="margin-bottom:12px"><label class="small muted">Count location <select class="in" style="width:auto" data-ch="cnt">${opts(S.locs.map(l=>[l.id,l.id+' · '+l.name]),ui.cnt)}</select></label></div>`+
+    tbl(['SKU','Item',{l:'System qty',n:1},{l:'Counted',n:1},{l:'Avg cost',n:1}],L.map(i=>[esc(i.sku),esc(i.name),qn(qty(i.sku,ui.cnt)),`<input class="in sm" style="width:90px;text-align:right" type="number" step="any" data-cnt="${i.sku}" placeholder="${qn(qty(i.sku,ui.cnt))}">`,money(i.cost)]))+
+    `<div class="row" style="margin-top:12px;justify-content:space-between"><span class="small muted">Leave a line blank if it matches the system. Differences post to stock count adjustments at average cost.</span><button class="btn pri" data-act="countPost">Post count</button></div>`+
+    (S.counts.length?`<h3 style="margin-top:20px">Previous counts</h3>`+tbl(['Count','Date','Location',{l:'Lines changed',n:1},{l:'Value',n:1}],[...S.counts].reverse().map(c=>[esc(c.no),nice(c.date),esc(c.loc),c.n,money(c.val)])):'')}
+  if(cur==='Locations')b=tbl(['Code','Site','Description',{l:'Units held',n:1},{l:'Value',n:1}],S.locs.map(l=>[esc(l.id),esc(S.sites[l.site]),esc(l.name),qn(S.items.reduce((s,i)=>s+qty(i.sku,l.id),0)),money(S.items.reduce((s,i)=>s+qty(i.sku,l.id)*i.cost,0))]))+`<div class="row" style="margin-top:12px"><button class="btn" data-act="locNew">Add bin or location</button></div>`;
+  return hd('Warehouse',esc(S.sites.WH)+' and '+esc(S.sites.ST)+' · bins, transfers and counts',`<button class="btn pri" data-act="trfNew">New transfer</button>`)+T+`<div class="card">${b}</div>`};
+
+V.sales=()=>{const[T,cur]=tabs('sales',['Receipts','Customers','Customer ledger']);let b='';
+  if(cur==='Receipts'){const all=[...S.queue,...S.sales].filter(s=>!ui.sdate||s.date===ui.sdate).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).slice(0,150);
+    b=`<div class="row" style="margin-bottom:10px"><label class="small muted">Date <input type="date" class="in sm" data-ch="sdate" value="${esc(ui.sdate||'')}"></label>${ui.sdate?'<button class="btn sm" data-act="sdateClr">All dates</button>':''}</div>`+
+    tbl(['Receipt','Date','Cashier','Customer','Paid by',{l:'Total',n:1},'Status',''],all.map(s=>[esc(s.no),nice(s.date)+' '+esc(s.time),esc((S.users.find(u=>u.id===s.user)||{}).name||''),esc(s.cust?cust(s.cust).name:'Walk-in'),esc(s.pay==='Credit'?'On account':s.pay),money(s.total),s.status==='Queued'?pill('Waiting to sync','warn'):pill('Posted','ok'),`<button class="btn sm" data-act="reprint" data-no="${s.no}">Receipt</button>`]))}
+  if(cur==='Customers')b=tbl(['Customer','Phone',{l:'Credit limit',n:1},{l:'Balance',n:1},''],S.custs.map(c=>[esc(c.name),esc(c.phone),money(c.limit),money(arBal(c.id)),`<div class="row"><button class="btn sm pri" data-act="recv" data-id="${c.id}">Receive payment</button><button class="btn sm" data-act="custStmt" data-id="${c.id}">Statement</button></div>`]),{stack:1});
+  if(cur==='Customer ledger')b=tbl(['Date','Customer','Reference','Detail',{l:'Amount',n:1}],[...S.ar].reverse().map(x=>[nice(x.date),esc(cust(x.c).name),esc(x.ref),esc(x.memo),money(x.amt)]));
+  return hd('Sales & customers','Every till receipt, and credit customers on account',`<button class="btn" data-act="custNew">New customer</button>`)+T+`<div class="card">${b}</div>`};
+
+V.banking=()=>{const[T,cur]=tabs('banking',['Accounts','Cheques','Card & QR settlement','Reconciliation']);let b='';
+  if(cur==='Accounts')b=`<div class="kpis">${['1000','1020','1030','1040','1050'].map(c=>`<div class="kpi"><span>${esc(accName(c))}</span><b>${rs(bal(c))}</b><small>${c}</small></div>`).join('')}</div><div class="row"><button class="btn pri" data-act="bankTrf">Deposit cash or move money</button><button class="btn" data-act="go" data-v="accounting" data-t="General ledger">View in general ledger</button></div>`;
+  if(cur==='Cheques')b=tbl(['Direction','Cheque','Bank','Party','Received / issued','Due',{l:'Amount',n:1},'Status',''],[...S.cheques].sort((a,b)=>a.due<b.due?-1:1).map(c=>[c.dir==='In'?'Received':'Issued',esc(c.no),esc(c.bank),esc(c.party),nice(c.date),nice(c.due),money(c.amt),pill(c.status,c.status==='Returned'?'bad':c.status==='Realised'||c.status==='Presented'?'ok':'warn'),
+    c.status==='In hand'?`<div class="row"><button class="btn sm pri" data-act="chqReal" data-id="${c.id}">Deposit & realise</button><button class="btn sm" data-act="chqRet" data-id="${c.id}">Returned</button></div>`:c.status==='Issued'?`<button class="btn sm pri" data-act="chqPres" data-id="${c.id}">Presented</button>`:'']),{stack:1,empty:'No cheques'})+`<p class="small muted">Post-dated cheques stay in "Cheques in hand" or "Issued cheques not yet presented" until their due date, so bank balances stay true.</p>`;
+  if(cur==='Card & QR settlement'){const cb=bal('1040');b=`<p>Card and LankaQR takings waiting for the bank: <b>${rs(cb)}</b></p>`+form([{k:'date',l:'Settlement date',t:'date',v:today()},{k:'bank',l:'Credited to',t:'select',o:bankOpts(),v:'1020'},{k:'pct',l:'Bank commission %',t:'number',v:2.5},{k:'amt',l:'Amount settled',t:'number',v:cb}])+`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="settle">Post settlement</button></div>`}
+  if(cur==='Reconciliation'){const a=ui.rec,L=[];S.je.forEach(j=>j.lines.forEach((l,i)=>{if(l.a===a)L.push({k:j.id+':'+i,j,l})}));L.sort((x,y)=>x.j.date<y.j.date?-1:1);
+    const clr=L.filter(x=>S.clr[x.k]).reduce((s,x)=>s+x.l.dr-x.l.cr,0),sb=+ui.recBal||0;
+    b=`<div class="row" style="margin-bottom:10px"><select class="in" style="width:auto" data-ch="rec">${opts(bankOpts(),a)}</select><label class="small muted">Statement balance <input class="in sm" type="number" step="any" data-ch="recBal" value="${esc(ui.recBal)}" style="width:150px"></label></div>
+    <div class="kpis"><div class="kpi"><span>Balance in books</span><b>${rs(bal(a))}</b></div><div class="kpi"><span>Ticked as cleared</span><b>${rs(clr)}</b></div><div class="kpi"><span>Statement balance</span><b>${rs(sb)}</b></div><div class="kpi ${Math.abs(sb-clr)<0.01?'':'hot'}"><span>Difference</span><b>${rs(sb-clr)}</b></div></div>`+
+    tbl(['Cleared','Date','Reference','Detail',{l:'In',n:1},{l:'Out',n:1}],L.map(x=>[`<input type="checkbox" data-ch="clr" data-k="${x.k}" ${S.clr[x.k]?'checked':''} aria-label="Cleared" style="width:20px;height:20px">`,nice(x.j.date),esc(x.j.ref),esc(x.j.memo),x.l.dr?money(x.l.dr):'',x.l.cr?money(x.l.cr):'']))}
+  return hd('Banking & cheques','Bank accounts, post-dated cheques, card settlements and reconciliation')+T+`<div class="card">${b}</div>`};
+
+V.accounting=()=>{const[T,cur]=tabs('accounting',['Journals','Chart of accounts','General ledger','Expenses','Fixed assets','Period close']);let b='';
+  if(cur==='Journals'){const src=['All',...new Set(S.je.map(j=>j.src))];const L=[...S.je].filter(j=>ui.jsrc==='All'||j.src===ui.jsrc).reverse().slice(0,200);
+    b=`<div class="row" style="margin-bottom:10px"><label class="small muted">Source <select class="in sm" style="width:auto" data-ch="jsrc">${opts(src,ui.jsrc)}</select></label><span class="small muted">Showing the latest ${L.length}</span></div>`+tbl(['Journal','Date','Source','Reference','Detail',{l:'Amount',n:1}],L.map(j=>R([esc(j.id),nice(j.date),esc(j.src),esc(j.ref),esc(j.memo),money(j.lines.reduce((s,l)=>s+l.dr,0))],` class="click" data-act="jView" data-id="${j.id}"`)))}
+  if(cur==='Chart of accounts')b=tbl(['Code','Account','Type',{l:'Balance',n:1}],S.coa.map(a=>R([esc(a.c),esc(a.n),accType(a.c),money(crNat(a.c)?-bal(a.c):bal(a.c))],` class="click" data-act="glGo" data-c="${a.c}"`)))+`<div class="row" style="margin-top:12px"><button class="btn" data-act="accNew">Add account</button></div>`;
+  if(cur==='General ledger'){const[f,t]=range();const L=[];S.je.forEach(j=>j.lines.forEach(l=>{if(l.a===ui.gl&&j.date>=f&&j.date<=t)L.push({j,l})}));L.sort((x,y)=>x.j.date<y.j.date?-1:x.j.date>y.j.date?1:0);
+    let run=bal(ui.gl,addDays(f,-1));const sign=crNat(ui.gl)?-1:1;const open=run;
+    b=`<div class="row" style="margin-bottom:10px"><select class="in" style="width:auto;max-width:100%" data-ch="gl">${opts(accOpts(),ui.gl)}</select>${rangeBar()}</div>`+tbl(['Date','Journal','Reference','Detail',{l:'Debit',n:1},{l:'Credit',n:1},{l:'Balance',n:1}],[[nice(f),'','','Opening balance','','',money(open*sign)],...L.map(x=>{run+=x.l.dr-x.l.cr;return[nice(x.j.date),esc(x.j.id),esc(x.j.ref),esc(x.j.memo),x.l.dr?money(x.l.dr):'',x.l.cr?money(x.l.cr):'',money(run*sign)]})],{foot:['','','','Closing balance','','',money(run*sign)]})}
+  if(cur==='Expenses')b=tbl(['Date','Account','Detail','Paid from',{l:'Amount',n:1}],[...S.je].filter(j=>j.src==='EXP').reverse().map(j=>{const e=j.lines.find(l=>l.a[0]==='6'),p=j.lines.find(l=>l.cr);return[nice(j.date),esc(accName(e?e.a:'')),esc(j.memo),esc(accName(p?p.a:'')),money(j.lines.reduce((s,l)=>s+l.dr,0))]}),{empty:'No expenses yet'});
+  if(cur==='Fixed assets'){const months=S.depRuns.length;b=tbl(['Asset','Acquired',{l:'Cost',n:1},{l:'Life (years)',n:1},{l:'Monthly depreciation',n:1}],S.assets.map(a=>[esc(a.name),nice(a.date),money(a.cost),a.life,money(a.cost/a.life/12)]),{foot:['Total','',money(S.assets.reduce((s,a)=>s+a.cost,0)),'',money(S.assets.reduce((s,a)=>s+a.cost/a.life/12,0))]})+
+    `<p class="small muted">Straight line. Accumulated depreciation ${rs(-bal('1510'))} · net book value ${rs(bal('1500')+bal('1510'))} · ${months} month(s) run in this system: ${esc(S.depRuns.join(', ')||'none')}</p><div class="row"><button class="btn" data-act="faNew">Add asset</button><button class="btn pri" data-act="depRun">Run depreciation for ${today().slice(0,7)}</button></div>`}
+  if(cur==='Period close'){const m=today().slice(0,7);b=`<h3>Month-end checklist for ${esc(m)}</h3><ul>
+    <li>Run depreciation – ${S.depRuns.includes(m)?pill('Done','ok'):pill('Not yet','warn')}</li>
+    <li>Post SSCL on turnover – ${S.ssclRuns.includes(m)?pill('Done','ok'):pill('Not yet','warn')} <button class="btn sm" data-act="ssclPost" data-m="${m}">Post SSCL for ${m}</button></li>
+    <li>Post payroll – ${S.payruns[m]?pill('Done','ok'):pill('Not yet','warn')}</li>
+    <li>Reconcile bank accounts and card clearing, then lock the period.</li></ul>`+form([{k:'lock',l:'Lock all postings up to and including',t:'date',v:S.settings.lock}])+`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="lockSave">Save lock date</button></div><p class="small muted">Locked periods refuse every posting, including POS sales, so year-end figures cannot change after the audit.</p>`}
+  return hd('Accounting','Double-entry ledger in Sri Lankan rupees · every module posts here automatically',`<button class="btn" data-act="expNew">New expense</button><button class="btn pri" data-act="jNew">New journal</button>`)+T+`<div class="card">${b}</div>`};
+
+V.reports=()=>{const[T,cur]=tabs('reports',['Trial balance','Profit & loss','Balance sheet','VAT return','SSCL','Sales analysis','Stock valuation','Reorder']);const[f,t]=range();let b='';
+  const sec=(title,codes,neg)=>{const rows=codes.map(c=>[c,neg?-bal(c,t,f):bal(c,t,f)]).filter(x=>Math.abs(x[1])>0.004);return{rows,tot:r2(rows.reduce((s,x)=>s+x[1],0)),title}};
+  if(cur==='Trial balance'){let td=0,tc=0;const rows=S.coa.map(a=>{const v=bal(a.c,t);if(Math.abs(v)<0.005)return null;v>0?td+=v:tc-=v;return[esc(a.c),esc(a.n),v>0?money(v):'',v<0?money(-v):'']}).filter(Boolean);
+    b=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>As at ${nice(t)}</b>${rangeBar()}</div>`+tbl(['Code','Account',{l:'Debit',n:1},{l:'Credit',n:1}],rows,{foot:['','Total',money(td),money(tc)]})+(Math.abs(td-tc)<0.01?`<p class="small" style="color:var(--ok)">Debits equal credits.</p>`:`<p style="color:var(--acc)">Out of balance by ${money(td-tc)}</p>`)}
+  if(cur==='Profit & loss'){const inc=sec('Income',S.coa.filter(a=>a.c[0]==='4').map(a=>a.c),1),cos=sec('Cost of sales',['5000','5100']),ex=sec('Expenses',S.coa.filter(a=>a.c[0]==='6').map(a=>a.c));
+    const gp=r2(inc.tot-cos.tot),np=r2(gp-ex.tot);const block=s=>[R(['<b>'+esc(s.title)+'</b>',''],' class="sub"'),...s.rows.map(([c,v])=>[esc(accName(c)),money(v)]),R(['Total '+esc(s.title.toLowerCase()),money(s.tot)],' class="sub"')];
+    b=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>${nice(f)} to ${nice(t)}</b>${rangeBar()}</div>`+tbl(['',{l:'Rs',n:1}],[...block(inc),...block(cos),R(['<b>Gross profit</b>','<b>'+money(gp)+'</b>']),...block(ex)],{foot:['Net profit before income tax',money(np)]})+`<p class="small muted">Gross margin ${inc.tot?(gp/inc.tot*100).toFixed(1):'0'}% · figures exclude VAT</p>`}
+  if(cur==='Balance sheet'){const A=S.coa.filter(a=>a.c[0]==='1').map(a=>[a.c,bal(a.c,t)]),L=S.coa.filter(a=>a.c[0]==='2').map(a=>[a.c,-bal(a.c,t)]),E=S.coa.filter(a=>a.c[0]==='3').map(a=>[a.c,-bal(a.c,t)]);
+    const pl=r2(-S.coa.filter(a=>'456'.includes(a.c[0])).reduce((s,a)=>s+bal(a.c,t),0));const sm=x=>r2(x.reduce((s,y)=>s+y[1],0));const nz=x=>x.filter(y=>Math.abs(y[1])>0.004).map(([c,v])=>[esc(accName(c)),money(v)]);
+    b=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>As at ${nice(t)}</b>${rangeBar()}</div>`+tbl(['',{l:'Rs',n:1}],[R(['<b>Assets</b>',''],' class="sub"'),...nz(A),R(['Total assets',money(sm(A))],' class="sub"'),R(['<b>Liabilities</b>',''],' class="sub"'),...nz(L),R(['Total liabilities',money(sm(L))],' class="sub"'),R(['<b>Equity</b>',''],' class="sub"'),...nz(E),['Profit for the period (not yet closed)',money(pl)],R(['Total equity',money(sm(E)+pl)],' class="sub"')],{foot:['Liabilities + equity',money(sm(L)+sm(E)+pl)]})}
+  if(cur==='VAT return'){const out=r2(-S.je.filter(j=>j.date>=f&&j.date<=t).reduce((s,j)=>s+j.lines.filter(l=>l.a==='2100').reduce((a,l)=>a+l.dr-l.cr,0),0)),inp=r2(S.je.filter(j=>j.date>=f&&j.date<=t).reduce((s,j)=>s+j.lines.filter(l=>l.a==='1300').reduce((a,l)=>a+l.dr-l.cr,0),0));
+    const sal=S.sales.filter(s=>s.status==='Posted'&&s.date>=f&&s.date<=t),net=r2(sal.reduce((s,x)=>s+x.net,0));
+    b=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>${nice(f)} to ${nice(t)}</b>${rangeBar()}</div>`+tbl(['',{l:'Rs',n:1}],[['Value of taxable supplies (excluding VAT)',money(net)],['Output VAT at '+S.settings.vat+'%',money(out)],['Input VAT – local purchases and customs',money(inp)]],{foot:['VAT payable to the IRD',money(out-inp)]})+`<p class="small muted">Summary for preparing the VAT return and its schedules. VAT registration ${esc(S.settings.vatNo)}.</p>`}
+  if(cur==='SSCL'){const x=ssclFor(f,t);b=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>${nice(f)} to ${nice(t)}</b>${rangeBar()}</div>`+tbl(['',{l:'Rs',n:1}],[['Turnover (sales excluding VAT)',money(x.net)],[`Liable turnover (${S.settings.ssclLiable}% for wholesale and retail – set in Settings)`,money(x.liable)]],{foot:[`SSCL at ${S.settings.sscl}%`,money(x.levy)]})+`<p class="small muted">Months posted: ${esc(S.ssclRuns.join(', ')||'none')}. Confirm the liable-turnover share with your tax adviser.</p>`}
+  if(cur==='Sales analysis'){const sal=S.sales.filter(s=>s.status==='Posted'&&s.date>=f&&s.date<=t);const g=(fn)=>{const o={};sal.forEach(s=>fn(s).forEach(([k,v,c])=>{o[k]=o[k]||{v:0,c:0,n:0};o[k].v+=v;o[k].c+=c||0;o[k].n++}));return Object.entries(o).sort((a,b)=>b[1].v-a[1].v)};
+    const vf=S.settings.vatReg&&S.settings.incl?100/(100+S.settings.vat):1;
+    const dept=g(s=>s.lines.map(l=>[item(l.sku).dept,l.net*vf,l.cost])),pay=g(s=>[[s.pay==='Credit'?'On account':s.pay,s.total]]),cash=g(s=>[[(S.users.find(u=>u.id===s.user)||{}).name||s.user,s.total]]);
+    const top=g(s=>s.lines.map(l=>[l.name,l.net*vf,l.cost])).slice(0,10);
+    b=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>${nice(f)} to ${nice(t)} · ${sal.length} receipts</b>${rangeBar()}</div><div class="grid g2"><div><h3>By department (excluding VAT)</h3>${tbl(['Department',{l:'Sales',n:1},{l:'Margin',n:1}],dept.map(([k,o])=>[esc(k),money(o.v),o.v?((o.v-o.c)/o.v*100).toFixed(1)+'%':''] ))}</div><div><h3>Top 10 items</h3>${tbl(['Item',{l:'Sales',n:1}],top.map(([k,o])=>[esc(k),money(o.v)]))}</div><div><h3>By payment method</h3>${tbl(['Method',{l:'Receipts',n:1},{l:'Takings',n:1}],pay.map(([k,o])=>[esc(k),o.n,money(o.v)]))}</div><div><h3>By cashier</h3>${tbl(['Cashier',{l:'Receipts',n:1},{l:'Takings',n:1}],cash.map(([k,o])=>[esc(k),o.n,money(o.v)]))}</div></div>`}
+  if(cur==='Stock valuation'){const v=S.items.map(i=>[i,totQ(i.sku)]);const tot=r2(v.reduce((s,[i,q])=>s+q*i.cost,0));
+    b=tbl(['SKU','Item','Department',{l:'Qty',n:1},{l:'Avg cost',n:1},{l:'Value',n:1},{l:'Retail value',n:1}],v.map(([i,q])=>[esc(i.sku),esc(i.name),esc(i.dept),qn(q),money(i.cost),money(q*i.cost),money(q*i.price)]),{foot:['','Total','','','',money(tot),money(v.reduce((s,[i,q])=>s+q*i.price,0))]})+`<p class="small ${Math.abs(tot-bal('1200'))<1?'':'muted'}">Ledger inventory account: ${rs(bal('1200'))}${Math.abs(tot-bal('1200'))<1?' – agrees with the stock records.':''}</p>`}
+  if(cur==='Reorder'){const L=S.items.filter(i=>totQ(i.sku)<=i.reorder);b=tbl(['Item','Supplier',{l:'On hand',n:1},{l:'Reorder level',n:1},{l:'Suggested order',n:1}],L.map(i=>[esc(i.name),esc(sup(i.sup).name),qn(totQ(i.sku)),qn(i.reorder),qn(Math.max(i.reorder*2-totQ(i.sku),i.reorder))]),{empty:'Every item is above its reorder level'})+(L.length?`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="autoPO">Create purchase orders by supplier</button></div>`:'')}
+  return hd('Reports','Statements, tax workings and retail analysis')+T+`<div class="card">${b}</div>`};
+
+V.payroll=()=>{const[T,cur]=tabs('payroll',['Payroll run','Employees','Statutory returns']);let b='';const m=ui.pm||today().slice(0,7);
+  if(cur==='Payroll run'){const run=S.payruns[m];
+    b=`<div class="row" style="margin-bottom:12px"><label class="small muted">Month <input type="month" class="in sm" data-ch="pm" value="${m}"></label>${run?pill('Posted '+nice(run.date),'ok'):pill('Draft','warn')}</div>`;
+    const rows=run?run.rows:S.emps.filter(e=>e.active).map(e=>({id:e.id,...payCalc(e,(S.pinp[m]||{})[e.id])}));
+    const T2=k=>rows.reduce((s,r)=>s+r[k],0),inp=(S.pinp[m]||{});
+    b+=tbl(['Employee',{l:'OT hours',n:1},{l:'No-pay days',n:1},{l:'Gross',n:1},{l:'EPF 8%',n:1},{l:'APIT',n:1},{l:'Loan',n:1},{l:'Net pay',n:1},{l:'EPF 12%',n:1},{l:'ETF 3%',n:1},''],rows.map(r=>{const e=emp(r.id),i=inp[r.id]||{};
+      return[esc(e.name)+`<div class="small muted">${esc(e.desig)}</div>`,run?qn(i.ot||0):`<input class="in sm" style="width:70px;text-align:right" type="number" step="any" min="0" data-pin="${e.id}:ot" value="${esc(i.ot||'')}">`,run?qn(i.np||0):`<input class="in sm" style="width:70px;text-align:right" type="number" step="any" min="0" data-pin="${e.id}:np" value="${esc(i.np||'')}">`,money(r.gross),money(r.epfE),money(r.tax),money(r.loan),'<b>'+money(r.net)+'</b>',money(r.epfR),money(r.etf),`<button class="btn sm" data-act="slip" data-id="${e.id}" data-m="${m}">Payslip</button>`]}),
+      {foot:['Total','','',money(T2('gross')),money(T2('epfE')),money(T2('tax')),money(T2('loan')),money(T2('net')),money(T2('epfR')),money(T2('etf')),'']});
+    b+=`<p class="small muted">Overtime at 1.5 × basic ÷ 240 per hour. No-pay at (basic + budgetary relief allowance) ÷ 30 per day. EPF and ETF on basic + BRA. APIT from the monthly table in Settings. Gratuity provision ${rs(T2('grat'))} a month (half a month's basic per year of service).</p>`;
+    b+=run?`<div class="row">${run.paid?pill('Salaries paid '+nice(run.paid),'ok'):`<button class="btn pri" data-act="paySal" data-m="${m}">Pay salaries by bank transfer</button>`}${run.stat?pill('EPF, ETF & APIT paid '+nice(run.stat),'ok'):`<button class="btn" data-act="payStat" data-m="${m}">Pay EPF, ETF & APIT</button>`}</div>`:`<div class="row"><button class="btn acc" data-act="payPost" data-m="${m}">Post payroll for ${m}</button></div>`}
+  if(cur==='Employees')b=tbl(['EPF no','Name','NIC','TIN','Designation','Joined',{l:'Basic',n:1},{l:'Allowances',n:1},'Gratuity',''],S.emps.map(e=>{const y=yrs(e.join);return[esc(e.epf),esc(e.name),esc(e.nic),e.tin?esc(e.tin):pill('Missing','warn'),esc(e.desig),nice(e.join),money(e.basic),money(e.bra+e.allow),y>=5?pill(y.toFixed(1)+' yrs · eligible','ok'):esc(y.toFixed(1)+' yrs'),`<button class="btn sm" data-act="empEdit" data-id="${e.id}">Edit</button>`]}),{stack:1})+`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="empNew">Add employee</button></div><p class="small muted">From 2026 the IRD wants each tax-liable employee's TIN on the APIT annual statement.</p>`;
+  if(cur==='Statutory returns'){const ms=Object.keys(S.payruns).sort().reverse();const sm=ui.sm&&S.payruns[ui.sm]?ui.sm:ms[0];
+    if(!sm)b='<div class="empty">Post a payroll first</div>';else{const run=S.payruns[sm];const rr=run.rows.map(r=>({...r,e:emp(r.id)}));const s=k=>rr.reduce((a,r)=>a+r[k],0);
+    b=`<div class="row" style="margin-bottom:12px"><label class="small muted">Payroll month <select class="in sm" style="width:auto" data-ch="sm">${opts(ms,sm)}</select></label><span class="small muted">${esc(S.settings.co)} · EPF employer no. A/12345</span></div>
+    <h3>EPF – contributions (Form C)</h3>${tbl(['Member no','Name','NIC',{l:'Total earnings',n:1},{l:'Employee 8%',n:1},{l:'Employer 12%',n:1},{l:'Total',n:1}],rr.map(r=>[esc(r.e.epf),esc(r.e.name),esc(r.e.nic),money(r.epfBase),money(r.epfE),money(r.epfR),money(r.epfE+r.epfR)]),{foot:['','Total','',money(s('epfBase')),money(s('epfE')),money(s('epfR')),money(s('epfE')+s('epfR'))]})}
+    <h3 style="margin-top:18px">ETF – 3% employer contribution</h3>${tbl(['Member no','Name','NIC',{l:'Total earnings',n:1},{l:'ETF 3%',n:1}],rr.map(r=>[esc(r.e.epf),esc(r.e.name),esc(r.e.nic),money(r.epfBase),money(r.etf)]),{foot:['','Total','',money(s('epfBase')),money(s('etf'))]})}
+    <h3 style="margin-top:18px">APIT – tax deducted (Table 1)</h3>${tbl(['Name','TIN',{l:'Gross',n:1},{l:'APIT',n:1}],rr.filter(r=>r.tax>0).map(r=>[esc(r.e.name),r.e.tin?esc(r.e.tin):pill('TIN missing','bad'),money(r.gross),money(r.tax)]),{foot:['Total','',money(rr.filter(r=>r.tax>0).reduce((a,r)=>a+r.gross,0)),money(s('tax'))],empty:'No APIT deducted this month'})}
+    <h3 style="margin-top:18px">Salary bank transfer list</h3>${tbl(['Name','Bank','Account',{l:'Net pay',n:1}],rr.map(r=>[esc(r.e.name),esc(r.e.bank),esc(r.e.acct),money(r.net)]),{foot:['Total','','',money(s('net'))]})}`}}
+  return hd('Payroll','Sri Lanka rules: EPF 8% + 12%, ETF 3%, APIT, overtime, no-pay, loans and gratuity')+T+`<div class="card">${b}</div>`};
+
+V.users=()=>{const[T,cur]=tabs('users',['Users','Roles & permissions','Audit log']);let b='';
+  if(cur==='Users')b=`<p class="small muted">${S.users.filter(u=>u.active).length} of ${S.settings.seats} licensed users active. Switch user at the top of the screen to see each role's view.</p>`+tbl(['Name','Email','Role','Status',''],S.users.map(u=>[esc(u.name),esc(u.email),esc(u.role),u.active?pill('Active','ok'):pill('Disabled'),`<button class="btn sm" data-act="userEdit" data-id="${u.id}">Edit</button>`]),{stack:1})+`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="userNew">Add user</button></div>`;
+  if(cur==='Roles & permissions'){const roles=Object.keys(S.roles);b=tbl(['Module',...roles],VIEWS.map(([v,l])=>[esc(l),...roles.map(r=>`<input type="checkbox" style="width:20px;height:20px" data-ch="perm" data-r="${esc(r)}" data-v="${v}" ${S.roles[r].includes(v)?'checked':''} ${r==='Admin'?'disabled':''} aria-label="${esc(r+' – '+l)}">`)]))+`<p class="small muted">Admin always has every module. Changes apply immediately.</p>`}
+  if(cur==='Audit log')b=tbl(['When','User','Action','Detail'],S.audit.slice(0,200).map(a=>[esc(a.t),esc(a.u),esc(a.a),esc(a.d)]),{stack:1});
+  return hd('Users & roles','Each person signs in with their own login and sees only their modules')+T+`<div class="card">${b}</div>`};
+
+V.settings=()=>{const st=S.settings;
+  return hd('Settings','Company, tax rates and payroll tables · rates are settings, not code, so a budget change is a quick update')+`<div class="grid g2">
+  <div class="card" id="setCo"><h2 style="margin-bottom:12px">Company</h2>${form([{k:'co',l:'Company name',v:st.co,w:1},{k:'addr',l:'Address',v:st.addr,w:1},{k:'phone',l:'Phone',v:st.phone},{k:'brn',l:'Business registration',v:st.brn},{k:'tin',l:'TIN',v:st.tin},{k:'vatNo',l:'VAT registration no.',v:st.vatNo},{k:'seats',l:'Licensed users',t:'number',v:st.seats},{k:'siteST',l:'Store name',v:S.sites.ST},{k:'siteWH',l:'Warehouse name',v:S.sites.WH}])}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="saveSet" data-g="setCo">Save company</button></div></div>
+  <div class="card" id="setTax"><h2 style="margin-bottom:12px">Taxes & statutory rates</h2>${form([{k:'vatReg',l:'VAT registered',t:'check',v:st.vatReg},{k:'incl',l:'Shelf prices include VAT',t:'check',v:st.incl},{k:'vat',l:'VAT standard rate %',t:'number',v:st.vat},{k:'sscl',l:'SSCL rate %',t:'number',v:st.sscl},{k:'ssclLiable',l:'SSCL liable turnover % (retail)',t:'number',v:st.ssclLiable},{k:'epfE',l:'EPF employee %',t:'number',v:st.epfE},{k:'epfR',l:'EPF employer %',t:'number',v:st.epfR},{k:'etf',l:'ETF employer %',t:'number',v:st.etf}])}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="saveSet" data-g="setTax">Save rates</button></div></div>
+  <div class="card" id="setApit"><h2>APIT monthly table (Table 1)</h2><p class="small muted">Monthly regular profit bands, 2025/26 onwards. Tax-free up to Rs 150,000 a month (Rs 1.8 million a year).</p>${tbl(['Band up to (Rs / month)',{l:'Rate %',n:1}],st.apit.map(([u,r],i)=>[`<input class="in sm" type="number" step="any" name="u${i}" value="${u>=1e12?'':u}" placeholder="No upper limit">`,`<input class="in sm" style="width:80px;text-align:right" type="number" step="any" name="r${i}" value="${r}">`]))}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="saveApit">Save APIT table</button><span class="small muted">Check: Rs 400,000 → APIT ${rs(apit(400000))}</span></div></div>
+  <div class="card"><h2 style="margin-bottom:8px">Backup & demo data</h2><p class="small muted">Everything here is kept in this browser only. The production system keeps it in a cloud database with daily backups.</p><div class="row"><button class="btn" data-act="backup">Back up (copy JSON)</button><button class="btn" data-act="restore">Restore from JSON</button><button class="btn" data-act="reset">Reset demo data</button></div></div></div>`};
+
+/* ---------- Excel / CSV import ---------- */
+const toNum=v=>{if(v===''||v==null)return undefined;if(typeof v==='number')return v;let t=String(v).trim();if(!t)return undefined;const neg=/^\(.*\)$/.test(t)||/-$/.test(t)||/^-/.test(t);t=t.replace(/rs\.?|lkr|[,\s()+-]/gi,'');if(!t)return undefined;const n=Number(t);return isNaN(n)?NaN:neg?-n:n};
+const toDate=v=>{if(v===''||v==null)return undefined;if(typeof v==='number'){if(v<20000||v>80000)return NaN;const d=new Date(Math.round((v-25569)*864e5));return dstr(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}
+  const t=String(v).trim();if(!t)return undefined;let m=t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return`${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;m=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/);if(m)return`${m[3].length===2?'20'+m[3]:m[3]}-${pad(+m[2])}-${pad(+m[1])}`;return NaN};
+const toBool=v=>/^(y|yes|true|1|registered|vat registered|vat)$/i.test(String(v).trim());
+const toText=v=>v==null?'':typeof v==='number'&&Number.isInteger(v)?String(v):String(v).trim();
+const norm=h=>String(h??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function parseCSV(t){t=t.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f!==''||row.length){row.push(f);rows.push(row)}return rows}
+const findSup=n=>{const k=norm(n);return S.sups.find(x=>norm(x.name)===k||x.id===n)};
+const findCust=n=>{const k=norm(n);return S.custs.find(x=>norm(x.name)===k)};
+const ensureLoc=(id,site)=>{if(!S.locs.find(l=>l.id===id))S.locs.push({id,site,name:(site==='WH'?'Main warehouse':'Store')+' · '+id});return id};
+const lockChk=d=>{if(!d)throw new Error('Choose the opening balance date');if(S.settings.lock&&d<=S.settings.lock)throw new Error('The period up to '+nice(S.settings.lock)+' is locked')};
+const IMP={
+ items:{t:'Items and opening stock',sheet:'items',who:'Inventory, POS',key:v=>norm(v.sku),
+  d:'Item master with prices, plus opening quantities in a warehouse bin and on the shop floor. Existing SKUs are updated; opening stock is added for new SKUs only.',
+  f:[['sku','SKU / item code',1,'text',['item code','code','product code','item no','sku code']],['name','Item name',1,'text',['description','product','item','product name']],['dept','Department',0,'text',['dept','category','section','group']],['bc','Barcode',0,'text',['ean','upc','bar code']],['price','Selling price',1,'num',['price','retail price','mrp','sale price','selling price rs']],['cost','Cost price',1,'num',['cost','unit cost','purchase price','avg cost']],['reorder','Reorder level',0,'num',['reorder','min qty','minimum stock','re order level']],['sup','Supplier',0,'text',['vendor','main supplier']],['size','Size',0,'text',[]],['colour','Colour',0,'text',['color']],['unit','Unit',0,'text',['uom','unit of measure']],['whq','Warehouse qty',0,'num',['qty','quantity','stock','on hand','wh qty','warehouse stock','opening qty']],['bin','Warehouse bin',0,'text',['bin','location','rack','bin location']],['stq','Store qty',0,'num',['shop qty','floor qty','store stock','shop floor qty']]],
+  sample:[['G001','Samba rice 5kg','Grocery','4796000000017',1650,1180,40,'Lanka Wholesale Foods','','','Each',300,'A-01',140],['C001',"Men's cotton shirt – Blue M",'Clothing','4796000000024',3450,1900,10,'Colombo Garment Traders','M','Blue','Each',40,'B-01',18]],
+  check:(v,e)=>{if(v.price<0||v.cost<0)e.push('Price and cost cannot be negative');if((v.whq||0)<0||(v.stq||0)<0)e.push('Quantities cannot be negative')},
+  apply(rows,o){let add=0,upd=0,val=0;const no=nextNo('IMP');const mvq=[];
+   lockChk(o.date);
+   for(const v of rows){const dept=v.dept||'General';if(!S.depts.includes(dept))S.depts.push(dept);
+    let sp='';if(v.sup){let x=findSup(v.sup);if(!x){x={id:'S'+(S.sups.length+1)+'-'+(Date.now()%1000),name:v.sup,vat:true,phone:'',terms:30};S.sups.push(x)}sp=x.id}
+    const it=item(v.sku);
+    if(it){Object.assign(it,{name:v.name,dept,price:v.price,size:v.size||it.size,colour:v.colour||it.colour,unit:v.unit||it.unit,sup:sp||it.sup});if(v.bc)it.bc=v.bc;if(v.reorder!==undefined)it.reorder=v.reorder;if(!totQ(it.sku))it.cost=v.cost;upd++}
+    else{S.items.push({sku:v.sku,name:v.name,dept,bc:v.bc||('4796'+String(Date.now()+add).slice(-9)),price:v.price,cost:v.cost,reorder:v.reorder??0,sup:sp,size:v.size||'',colour:v.colour||'',unit:v.unit||'Each',active:true});add++;
+     const wq=v.whq||0,sq=v.stq||0;if(wq)mvq.push([v.sku,ensureLoc(v.bin||(S.locs.find(l=>l.site==='WH')||{id:'A-01'}).id,'WH'),wq]);if(sq)mvq.push([v.sku,'FLOOR',sq]);val+=(wq+sq)*v.cost}}
+   val=r2(val);if(val)jnl(o.date,no,'Opening stock imported · '+o.file,'IMP',[['1200',val,0],['3900',0,val]]);
+   ensureLoc('FLOOR','ST');mvq.forEach(([s,l,q])=>mv(s,l,q,'Opening',no,o.date));
+   return`${add} new items, ${upd} updated, opening stock ${rs(val)}`}},
+ customers:{t:'Customers',sheet:'customers',who:'Sales & customers',key:v=>norm(v.name),
+  d:'Credit customers with credit limits and the balance each one owes on the opening date. Matching names are updated.',
+  f:[['name','Customer name',1,'text',['customer','name','account name','client']],['phone','Phone',0,'text',['telephone','mobile','contact no','tel']],['limit','Credit limit',0,'num',['limit','credit limit rs']],['ob','Opening balance',0,'num',['balance','amount due','outstanding','balance due','opening balance rs']]],
+  sample:[['Hilltop Guest House','081 2 224 990',250000,85000],['Green Lane Montessori','011 2 812 330',100000,42500]],
+  apply(rows,o){lockChk(o.date);let add=0,upd=0,tot=0;const no=nextNo('IMP'),ar=[];
+   for(const v of rows){let c=findCust(v.name);if(c){if(v.phone)c.phone=v.phone;if(v.limit!==undefined)c.limit=v.limit;upd++}else{c={id:'C'+(S.custs.length+1)+'-'+(Date.now()%1000),name:v.name,phone:v.phone||'',limit:v.limit||0};S.custs.push(c);add++}
+    if(v.ob){tot+=v.ob;ar.push({date:o.date,c:c.id,ref:no,memo:'Opening balance (import)',amt:r2(v.ob)})}}
+   tot=r2(tot);if(tot)jnl(o.date,no,'Customer opening balances · '+o.file,'IMP',[['1100',tot,0],['3900',0,tot]]);S.ar.push(...ar);
+   return`${add} new customers, ${upd} updated, balances ${rs(tot)}`}},
+ suppliers:{t:'Suppliers',sheet:'suppliers',who:'Purchasing',key:v=>norm(v.name),
+  d:'Suppliers with VAT status, credit terms and the balance owed to each on the opening date. Matching names are updated.',
+  f:[['name','Supplier name',1,'text',['supplier','vendor','name','creditor']],['phone','Phone',0,'text',['telephone','mobile','contact no','tel']],['vat','VAT registered',0,'bool',['vat','vat reg','vat status']],['terms','Credit terms (days)',0,'num',['terms','credit days','credit period']],['ob','Opening balance',0,'num',['balance','amount owed','outstanding','payable','opening balance rs']]],
+  sample:[['Lanka Wholesale Foods','011 2 911 220','Yes',30,640000],['Shenzhen Home Appliance Co.','+86 755 0000 1234','No',0,0]],
+  apply(rows,o){lockChk(o.date);let add=0,upd=0,tot=0;const no=nextNo('IMP'),ap=[];
+   for(const v of rows){let x=findSup(v.name);if(x){if(v.phone)x.phone=v.phone;if(v.vat!==undefined)x.vat=v.vat;if(v.terms!==undefined)x.terms=v.terms;upd++}else{x={id:'S'+(S.sups.length+1)+'-'+(Date.now()%1000),name:v.name,phone:v.phone||'',vat:v.vat??true,terms:v.terms??30};S.sups.push(x);add++}
+    if(v.ob){tot+=v.ob;ap.push({date:o.date,s:x.id,ref:no,memo:'Opening balance (import)',amt:r2(v.ob)})}}
+   tot=r2(tot);if(tot)jnl(o.date,no,'Supplier opening balances · '+o.file,'IMP',[['3900',tot,0],['2000',0,tot]]);S.ap.push(...ap);
+   return`${add} new suppliers, ${upd} updated, balances ${rs(tot)}`}},
+ employees:{t:'Employees',sheet:'employees',who:'Payroll',key:v=>norm(v.epf),
+  d:'Staff for payroll: EPF number, NIC, TIN, salary, allowances, loans and bank details. Matching EPF numbers are updated.',
+  f:[['epf','EPF number',1,'text',['epf no','epf','member no','emp no','employee no']],['name','Full name',1,'text',['name','employee name','employee']],['nic','NIC',0,'text',['nic no','id no','national id']],['tin','TIN',0,'text',['tin no','tax no']],['desig','Designation',0,'text',['position','job title','title','role']],['join','Date joined',0,'date',['joined','date of joining','join date','appointment date']],['basic','Basic salary',1,'num',['basic','basic pay','salary']],['bra','Budgetary relief allowance',0,'num',['bra','budgetary allowance','br allowance']],['allow','Other allowances',0,'num',['allowance','allowances','transport','other allowance']],['loan','Loan deduction per month',0,'num',['loan deduction','monthly loan','loan installment']],['loanBal','Loan balance',0,'num',['loan balance','loan outstanding']],['bank','Bank',0,'text',['bank name']],['acct','Account number',0,'text',['account no','bank account','acc no','account']]],
+  sample:[['101','Nimal Perera','198012345678','100234561','General Manager','01/02/2016',420000,3500,25000,0,0,'Commercial Bank','8001234567'],['103','Kasun Jayasinghe','199912345670','','Cashier','01/03/2023',68000,3500,5000,0,0,'Sampath Bank','8001242486']],
+  check:(v,e)=>{if(v.basic!==undefined&&v.basic<=0)e.push('Basic salary must be more than zero')},
+  apply(rows,o){lockChk(o.date);let add=0,upd=0,loan=0;
+   for(const v of rows){const d={...v};Object.keys(d).forEach(k=>{if(d[k]===undefined||d[k]==='')delete d[k]});const e=S.emps.find(x=>norm(x.epf)===norm(v.epf));
+    if(e){if(d.loanBal!==undefined){loan+=d.loanBal-(e.loanBal||0)}Object.assign(e,d);upd++}
+    else{S.emps.push({id:'E'+(S.emps.length+1)+'-'+(Date.now()%1000),nic:'',tin:'',desig:'',join:o.date,bra:3500,allow:0,loan:0,loanBal:0,bank:'',acct:'',active:true,...d});loan+=d.loanBal||0;add++}}
+   loan=r2(loan);if(loan)jnl(o.date,nextNo('IMP'),'Staff loan balances · '+o.file,'IMP',[['1150',loan,0],['3900',0,loan]]);
+   return`${add} new employees, ${upd} updated${loan?', staff loans '+rs(loan):''}`}},
+ coa:{t:'Chart of accounts',sheet:'accounts',who:'Accounting',key:v=>v.c,
+  d:'Your own account codes and names. Codes are 4 digits: 1 assets, 2 liabilities, 3 equity, 4 income, 5 and 6 expenses. Existing codes are renamed.',
+  f:[['c','Account code',1,'text',['code','account code','acc code','gl code','account no']],['n','Account name',1,'text',['name','account','account name','description']]],
+  sample:[['1025','Bank of Ceylon – current account'],['6450','Advertising']],
+  check:(v,e)=>{if(v.c&&!/^[1-6]\d{3}$/.test(v.c))e.push('Code must be 4 digits starting 1 to 6')},
+  apply(rows){let add=0,upd=0;for(const v of rows){const a=S.coa.find(x=>x.c===v.c);if(a){a.n=v.n;upd++}else{S.coa.push({c:v.c,n:v.n});add++}}S.coa.sort((a,b)=>a.c.localeCompare(b.c));return`${add} accounts added, ${upd} renamed`}},
+ opening:{t:'Opening trial balance',sheet:'opening',who:'Accounting',key:v=>v.c,
+  d:'Balances from your old system on the opening date, as debit and credit columns or one signed balance. Any difference goes to opening balance equity.',
+  f:[['c','Account code',1,'text',['code','account code','acc code','gl code']],['n','Account name',0,'text',['name','account','account name','description']],['dr','Debit',0,'num',['dr','debit rs','debit balance']],['cr','Credit',0,'num',['credit rs','credit balance']],['bal','Balance (debit +, credit −)',0,'num',['balance','net balance','closing balance']]],
+  sample:[['1000','Cash in hand',350000,'',''],['1020','Commercial Bank – current account',6800000,'',''],['3000','Stated capital','',10000000,'']],
+  check:(v,e)=>{if(v.c&&!/^[1-6]\d{3}$/.test(v.c))e.push('Code must be 4 digits starting 1 to 6');if(v.c&&!S.coa.find(a=>a.c===v.c)&&!v.n)e.push('New account: give it a name');if(!(v.dr||v.cr||v.bal))e.push('No amount')},
+  apply(rows,o){lockChk(o.date);const skip=o.skip?['1100','2000','1200','1150']:[];let sk=0;const L=[];
+   for(const v of rows){if(skip.includes(v.c)){sk++;continue}if(!S.coa.find(a=>a.c===v.c)){S.coa.push({c:v.c,n:v.n});S.coa.sort((a,b)=>a.c.localeCompare(b.c))}const amt=r2((v.dr||0)-(v.cr||0)+(v.bal||0));if(amt)L.push([v.c,amt>0?amt:0,amt<0?-amt:0])}
+   const d=r2(L.reduce((s,l)=>s+l[1]-l[2],0));if(d)L.push(['3900',d<0?-d:0,d>0?d:0]);if(!L.length)throw new Error('Nothing to post');
+   jnl(o.date,nextNo('IMP'),'Opening trial balance · '+o.file,'IMP',L);
+   return`${L.length-(d?1:0)} balances posted${sk?`, ${sk} control account(s) left to the customer, supplier and item imports`:''}${d?`, difference ${rs(d)} to opening balance equity`:''}`}},
+ assets:{t:'Fixed assets',sheet:'assets',who:'Accounting',key:v=>norm(v.name),
+  d:'Asset register with cost, useful life and depreciation to date. Posts cost and accumulated depreciation on the opening date.',
+  f:[['name','Asset name',1,'text',['asset','description','name']],['date','Date acquired',0,'date',['acquired','purchase date','date']],['cost','Cost',1,'num',['cost','cost rs','purchase cost']],['life','Useful life (years)',1,'num',['life','years','useful life']],['acc','Depreciation to date',0,'num',['accumulated depreciation','acc dep','depreciation']]],
+  sample:[['Shop fittings & shelving','01/04/2023',3800000,10,1000000],['POS terminals & printers','15/01/2024',1250000,5,580000]],
+  check:(v,e)=>{if(v.life!==undefined&&v.life<=0)e.push('Life must be more than zero');if((v.acc||0)>(v.cost||0))e.push('Depreciation is more than cost')},
+  apply(rows,o){lockChk(o.date);let c=0,a=0;rows.forEach(v=>{S.assets.push({id:'FA'+(S.assets.length+1),name:v.name,cost:v.cost,life:v.life,date:v.date||o.date});c+=v.cost;a+=v.acc||0});c=r2(c);a=r2(a);
+   jnl(o.date,nextNo('IMP'),'Fixed assets imported · '+o.file,'IMP',[['1500',c,0],['1510',0,a],['3900',0,r2(c-a)]]);return`${rows.length} assets, cost ${rs(c)}, net book value ${rs(c-a)}`}}};
+Object.values(IMP).forEach(sp=>sp.f.forEach(f=>{f[4]=[norm(f[1]),...f[4].map(norm)]}));
+function autoMap(type,hdr){const sp=IMP[type],H=hdr.map(norm),map={},used=new Set();
+  for(const pass of [0,1])for(const[k,,, ,al]of sp.f){if(map[k]!==undefined)continue;let best=-1,bl=0;
+    H.forEach((h,i)=>{if(!h||used.has(i))return;for(const a of al){if(pass===0?h===a:(h.includes(a)&&a.length>3)){if(a.length>bl){best=i;bl=a.length}}}});
+    if(best>=0){map[k]=best;used.add(best)}}
+  return map}
+function impLoad(type,name,sheets){const names=Object.keys(sheets).filter(n=>sheets[n].some(r=>r.some(c=>String(c).trim()!=='')));if(!names.length)throw new Error('That file has no data');
+  const sp=IMP[type],want=sp.sheet;
+  const score=n=>{const d=sheets[n];let h=d.findIndex((r,i)=>i<15&&r.filter(c=>String(c).trim()!=='').length>=2);const m=autoMap(type,d[h<0?0:h]||[]);return sp.f.reduce((t,f)=>t+(m[f[0]]!==undefined?(f[2]?3:1):0),0)+(norm(n).includes(want)?2:0)};
+  const sheet=names.map(n=>[n,score(n)]).sort((a,b)=>b[1]-a[1])[0][0];
+  ui.imp={type,file:name,sheets,sheet,date:ui.impDate||today(),skip:true};impSheet(sheet);ui.tab.import='Import';render();
+  setTimeout(()=>{const el=$('#impwiz');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},60)}
+function impSheet(sh){const I=ui.imp,data=I.sheets[sh]||[];I.sheet=sh;let h=data.findIndex((r,i)=>i<15&&r.filter(c=>String(c).trim()!=='').length>=2);I.hdr=h<0?0:h;I.map=autoMap(I.type,data[I.hdr]||[])}
+function impRows(){const I=ui.imp,sp=IMP[I.type],data=I.sheets[I.sheet]||[],seen=new Set();
+  return data.map((r,i)=>[r,i]).slice(I.hdr+1).filter(([r])=>r.some(c=>String(c).trim()!=='')).map(([r,i])=>{const v={},err=[];
+    for(const[k,l,req,ty]of sp.f){const ci=I.map[k],raw=ci===undefined||ci===''?'':r[+ci];let x;
+      if(ty==='num'){x=toNum(raw);if(Number.isNaN(x)){err.push(l+' is not a number');x=undefined}}
+      else if(ty==='date'){x=toDate(raw);if(Number.isNaN(x)){err.push(l+' is not a date');x=undefined}}
+      else if(ty==='bool')x=toText(raw)===''?undefined:toBool(raw);
+      else{x=toText(raw);if(k==='phone'&&/^\d{9}$/.test(x))x='0'+x}
+      if(req&&(x===undefined||x===''))err.push(l+' is missing');v[k]=x}
+    const key=sp.key(v);if(key){if(seen.has(key))err.push('Repeated in this file');seen.add(key)}if(sp.check)sp.check(v,err);return{n:i+1,v,err}})}
+function readFile(file,type){const nm=file.name,lower=nm.toLowerCase();
+  if(lower.endsWith('.csv')||lower.endsWith('.txt'))return file.text().then(t=>impLoad(type,nm,{[nm.replace(/\.\w+$/,'')]:parseCSV(t)}));
+  if(!window.XLSX)return Promise.reject(new Error('The Excel reader did not load (no internet?). Save the sheet as CSV and import that instead.'));
+  return file.arrayBuffer().then(b=>{const wb=XLSX.read(b,{type:'array'});const sh={};wb.SheetNames.forEach(n=>sh[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}));impLoad(type,nm,sh)})}
+function tplBook(types){const wb=XLSX.utils.book_new();types.forEach(t=>{const sp=IMP[t],ws=XLSX.utils.aoa_to_sheet([sp.f.map(f=>f[1]),...sp.sample]);ws['!cols']=sp.f.map(f=>({wch:Math.max(12,f[1].length+2)}));XLSX.utils.book_append_sheet(wb,ws,sp.sheet)});return wb}
+
+V.import=()=>{const[T,cur]=tabs('import',['Import','Templates & help','Import history']);let b='';const I=ui.imp;
+  if(cur==='Import'){
+   b=`<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><h2>Starting point</h2><p class="muted small" style="margin:4px 0 0">${esc(S.settings.co)} · ${S.items.length} items · ${S.custs.length} customers · ${S.sups.length} suppliers · ${S.emps.length} employees · ${S.je.length} journals</p></div><button class="btn" data-act="cleanCo">Start a clean company</button></div><p class="small muted" style="margin:10px 0 0">To load a client's real data, start a clean company first so the sample store is removed, then import each section. Files are read in this browser only and are never uploaded.</p></div>
+   <div class="grid g3">${Object.entries(IMP).map(([k,sp])=>`<div class="card imp"><h3>${esc(sp.t)}</h3><p class="small muted">${esc(sp.d)}</p><p class="small"><b>Needs:</b> ${sp.f.filter(f=>f[2]).map(f=>esc(f[1])).join(', ')}</p><div class="row"><label class="btn pri sm" for="if-${k}">Choose Excel or CSV</label><input type="file" id="if-${k}" accept=".xlsx,.xls,.xlsm,.csv" data-ch="impfile" data-type="${k}" hidden><button class="btn sm" data-act="impTpl" data-type="${k}">Template</button></div></div>`).join('')}</div>`;
+   if(I){const sp=IMP[I.type],data=I.sheets[I.sheet]||[],hdr=data[I.hdr]||[],rows=impRows(),ok=rows.filter(r=>!r.err.length),first=rows[0]?.v||{};
+    const colOpts=[['','— not in this file —'],...hdr.map((h,i)=>[i,(String(h).trim()||'Column '+(i+1))])];
+    b+=`<div class="card" id="impwiz" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>${esc(sp.t)} · ${esc(I.file)}</h2><button class="btn sm ghost" data-act="impCancel">Cancel</button></div>
+    <div class="row" style="margin:12px 0">${Object.keys(I.sheets).length>1?`<label class="small muted">Sheet <select class="in sm" style="width:auto" data-ch="impsheet">${opts(Object.keys(I.sheets),I.sheet)}</select></label>`:''}<label class="small muted">Headings are on row <input class="in sm" type="number" min="1" style="width:70px" data-ch="imphdr" value="${I.hdr+1}"></label>${sp.apply.length>1||I.type!=='coa'?`<label class="small muted">Opening date <input class="in sm" type="date" data-ch="impdate" value="${esc(I.date)}"></label>`:''}${I.type==='opening'?`<label class="row small"><input type="checkbox" data-ch="impskip" ${I.skip?'checked':''}> Leave out receivables, payables, inventory and staff loans (they come from their own imports)</label>`:''}</div>
+    <h3>Match your columns</h3><p class="small muted" style="margin:2px 0 8px">Matched automatically from your headings. Change any that are wrong.</p>
+    ${tbl(['Pahana field','Your column','First value read'],sp.f.map(([k,l,req])=>[esc(l)+(req?' <b style="color:var(--acc)">*</b>':''),`<select class="in sm" style="width:auto;max-width:260px" data-ch="impmap" data-f="${k}">${opts(colOpts,I.map[k]??'')}</select>`,esc(first[k]===undefined?'':typeof first[k]==='number'?qn(first[k]):first[k])]))}
+    <h3 style="margin-top:16px">Check before importing</h3><p class="small">${rows.length} rows found · <b style="color:var(--ok)">${ok.length} ready</b>${rows.length-ok.length?` · <b style="color:var(--acc)">${rows.length-ok.length} with problems will be skipped</b>`:''}</p>
+    ${tbl(['Row',...sp.f.filter(f=>I.map[f[0]]!==undefined).slice(0,6).map(f=>f[1]),'Check'],rows.slice(0,25).map(r=>[r.n,...sp.f.filter(f=>I.map[f[0]]!==undefined).slice(0,6).map(f=>esc(typeof r.v[f[0]]==='number'?qn(r.v[f[0]]):r.v[f[0]]??'')),r.err.length?pill(r.err.join('; '),'bad'):pill('Ready','ok')]),{empty:'No data rows under the heading row'})}
+    ${rows.length>25?`<p class="small muted">Showing the first 25 of ${rows.length} rows.</p>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn acc" data-act="impRun" ${ok.length?'':'disabled'}>Import ${ok.length} row${ok.length===1?'':'s'}</button></div></div>`}}
+  if(cur==='Templates & help')b=`<div class="card"><h2>Templates</h2><p>Each section has a template with the right headings and two sample rows. Your own Excel files work too: the importer reads your headings and matches them, and you can fix any match before importing.</p><div class="row"><button class="btn pri" data-act="impTplAll">Download all templates in one workbook</button></div>
+   <h3 style="margin-top:18px">Order to import a new company</h3><ol><li>Chart of accounts, if the client uses their own codes</li><li>Suppliers, then customers, with balances on the opening date</li><li>Items and opening stock</li><li>Opening trial balance for everything else: cash, bank, assets, capital, tax payable</li><li>Fixed assets, then employees</li></ol>
+   <h3>Good to know</h3><ul><li>Amounts may include commas, "Rs" or brackets for negatives.</li><li>Dates may be Excel dates, 2026-12-01 or 01/12/2026 (day first).</li><li>VAT registered accepts Yes/No, Y/N or True/False.</li><li>Rows with a problem are skipped and listed, so you can fix the file and import just those again.</li><li>Every import is logged, and opening balances post to their own journal against opening balance equity (3900).</li></ul></div>
+   <div class="card" style="margin-top:14px"><h2>Fields by section</h2>${Object.values(IMP).map(sp=>`<h3 style="margin-top:12px">${esc(sp.t)}</h3><p class="small">${sp.f.map(f=>esc(f[1])+(f[2]?' *':'')).join(' · ')}</p>`).join('')}<p class="small muted">* required</p></div>`;
+  if(cur==='Import history')b=`<div class="card">${tbl(['When','Section','File',{l:'Rows',n:1},{l:'Skipped',n:1},'Result','By'],[...S.imports].reverse().map(x=>[esc(x.t),esc(IMP[x.type]?.t||x.type),esc(x.file),x.rows,x.skipped,esc(x.res),esc(x.by)]),{empty:'No imports yet',stack:1})}</div>`;
+  return hd('Data import','Load a client’s Excel or CSV files section by section: items, customers, suppliers, employees, accounts and balances')+T+b};
+/* ---------- render ---------- */
+function render(){
+  const u=cu(),allowed=S.roles[u.role]||['dashboard'];let v=(location.hash||'').slice(1);if(!allowed.includes(v))v=allowed[0];ui.v=v;
+  $('#nav').innerHTML=VIEWS.filter(x=>allowed.includes(x[0])).map(([k,l])=>`<a class="${k===v?'on':''}" data-act="go" data-v="${k}" href="#${k}"><i></i>${esc(l)}</a>`).join('');
+  $('#co').innerHTML=`<b style="color:#fff">${esc(S.settings.co)}</b><br>${esc(S.sites.ST)}<br>${esc(S.sites.WH)}`;
+  $('#usr').innerHTML=opts(S.users.filter(x=>x.active).map(x=>[x.id,x.name+' · '+x.role]),u.id);
+  $('#smp').textContent=S.sample===false?'':'Sample company and data, for demonstration';const n=$('#net');n.classList.toggle('off',!S.online);n.querySelector('span').textContent=S.online?'Online':'Offline'+(S.queue.length?' · '+S.queue.length+' queued':'');
+  $('#main').innerHTML=V[v]();if(v==='pos')renderCart();if(LE)leRender();save()}
+
+/* ---------- actions ---------- */
+const A={};
+A.close=closeM;
+A.impCancel=()=>{ui.imp=null;render()};
+A.impRun=()=>{const I=ui.imp,sp=IMP[I.type],rows=impRows(),ok=rows.filter(r=>!r.err.length);
+  const res=sp.apply(ok.map(r=>r.v),{date:I.date,file:I.file,skip:I.skip});
+  S.imports.push({t:new Date().toLocaleString('en-GB'),type:I.type,file:I.file,rows:ok.length,skipped:rows.length-ok.length,res,by:cu().name});audit('Import',sp.t+' · '+I.file+' · '+res);
+  ui.imp=null;render();toast('Imported: '+res)};
+A.impTpl=d=>{if(!window.XLSX)throw new Error('The Excel library did not load. Check the internet connection.');try{XLSX.writeFile(tplBook([d.type]),'Pahana-'+IMP[d.type].sheet+'-template.xlsx')}catch(e){throw new Error('This preview blocks downloads. Use the public demo link to download templates.')}};
+A.impTplAll=()=>{if(!window.XLSX)throw new Error('The Excel library did not load. Check the internet connection.');try{XLSX.writeFile(tplBook(Object.keys(IMP)),'Pahana-ERP-import-templates.xlsx')}catch(e){throw new Error('This preview blocks downloads. Use the public demo link to download templates.')}};
+A.cleanCo=()=>modal('Start a clean company','<p>This removes the sample store: items, stock, sales, customers, suppliers, employees, assets and every journal. Users, roles, settings, locations and the chart of accounts stay.</p>'+form([{k:'co',l:'Company name',v:'',w:1},{k:'addr',l:'Address',v:'',w:1},{k:'st',l:'Store name',v:''},{k:'wh',l:'Warehouse name',v:''}]),[{l:'Remove sample data',c:'acc',f:v=>{
+  Object.assign(S,{je:[],stock:{},moves:[],sales:[],queue:[],ar:[],ap:[],pos:[],transfers:[],cheques:[],payruns:{},pinp:{},depRuns:[],ssclRuns:[],clr:{},counts:[],items:[],sups:[],custs:[],emps:[],assets:[],depts:[],seq:{},shift:{start:today()+' '+nowT(),float:0}});
+  S.settings.lock='';S.sample=false;if(v.co)S.settings.co=v.co;if(v.st)S.sites.ST=v.st;if(v.wh)S.sites.WH=v.wh;if(v.addr)S.settings.addr=v.addr;P.cart=[];audit('Clean company started',S.settings.co);toast('Sample data removed. Import the client’s files next.')}}]);
+
+A.go=(d,el,e)=>{if(e)e.preventDefault();if(d.t)ui.tab[d.v]=d.t;if(location.hash==='#'+d.v)render();else location.hash=d.v;window.scrollTo(0,0)};
+A.tab=d=>{ui.tab[d.v]=d.t;render()};
+A.online=()=>{S.online=!S.online;if(S.online&&S.queue.length){const q=S.queue;S.queue=[];let ok=0;q.forEach(s=>{try{postSale(s);ok++}catch(e){S.queue.push(s)}});toast(`Back online · ${ok} offline sale(s) synced to the ledger`)}else toast(S.online?'Back online':'Offline – the till keeps selling and syncs later');audit(S.online?'Till online':'Till offline','Till 1');render()};
+A.pdept=d=>{ui.pdept=d.d;render()};
+A.add=d=>{const it=item(d.sku),have=P.cart.find(c=>c.sku===d.sku),a=qty(d.sku,'FLOOR')-queuedQ(d.sku)-(have?have.qty:0);if(a<1)return toast('No stock of '+it.name+' on the shop floor',true);if(have)have.qty++;else P.cart.push({sku:d.sku,qty:1,ld:0});renderCart()};
+A.qty=d=>{const c=P.cart[d.i];const a=qty(c.sku,'FLOOR')-queuedQ(c.sku);if(+d.d>0&&c.qty+1>a)return toast('Only '+qn(a)+' on the shop floor',true);c.qty+= +d.d;if(c.qty<=0)P.cart.splice(d.i,1);renderCart()};
+A.clearCart=()=>{P.cart=[];P.bd=0;P.tend='';renderCart()};
+A.pay=d=>{P.pay=d.p;renderCart()};
+A.checkout=()=>{if(!P.cart.length)throw new Error('The bill is empty');
+  if(P.pay==='Credit'&&!P.cust)throw new Error('Choose the customer for an on-account sale');
+  const t=cartTotals();
+  if(P.pay==='Credit'){const c=cust(P.cust);if(arBal(c.id)+t.total>c.limit)throw new Error(`${c.name} would go over the credit limit of ${rs(c.limit)}`)}
+  if(P.pay==='Cash'&&+P.tend&&+P.tend<t.total)throw new Error('Cash received is less than the total');
+  const s=buildSale(P.cart,P.bd,P.cust,P.pay,today(),nowT(),cu().id);
+  if(P.pay==='Cash'&&+P.tend){s.tendered=+P.tend;s.change=r2(+P.tend-s.total)}
+  if(S.online)postSale(s);else{s.status='Queued';S.queue.push(s)}
+  audit('POS sale',`${s.no} · ${rs(s.total)} · ${s.pay}`);P.cart=[];P.bd=0;P.tend='';P.cust='';P.pay='Cash';render();
+  modal('Receipt '+s.no,receipt(s),[],false)};
+A.reprint=d=>{const s=[...S.sales,...S.queue].find(x=>x.no===d.no);modal('Receipt '+s.no,receipt(s))};
+A.cashup=()=>{const sh=S.shift,cs=[...S.sales,...S.queue].filter(s=>s.pay==='Cash'&&(s.date+' '+s.time)>=sh.start),exp=r2(sh.float+cs.reduce((a,s)=>a+s.total,0));
+  modal('Cash-up and close shift',`<p>Shift started ${esc(sh.start)} with a float of ${rs(sh.float)}. Cash sales since then: ${cs.length} receipts, ${rs(exp-sh.float)}.</p><p><b>Expected in drawer: ${rs(exp)}</b></p>`+form([{k:'counted',l:'Cash counted',t:'number',v:exp},{k:'float',l:'Float for next shift',t:'number',v:sh.float}]),
+  [{l:'Close shift',f:v=>{const d=r2(v.counted-exp);if(d)jnl(today(),'CASHUP','Till 1 cash-up '+(d<0?'shortage':'overage'),'POS',d<0?[['6410',-d,0],['1000',0,-d]]:[['1000',d,0],['4100',0,d]]);S.shift={start:today()+' '+nowT(),float:+v.float||0};audit('Shift closed',`Expected ${rs(exp)}, counted ${rs(v.counted)}`);toast(d?`Shift closed · ${d<0?'shortage':'overage'} of ${rs(Math.abs(d))} posted`:'Shift closed · drawer balanced')}}])};
+
+A.item=d=>itemModal(item(d.sku));A.itemNew=()=>itemModal(null);
+function itemModal(it){const n=!it;it=it||{sku:'',name:'',dept:S.depts[0]||'General',bc:'',price:0,cost:0,reorder:10,sup:(S.sups[0]||{}).id||'',size:'',colour:'',unit:'Each',active:true};
+  const L=S.locs.filter(l=>qty(it.sku,l.id)),mvs=S.moves.filter(m=>m.sku===it.sku).slice(-15).reverse();
+  modal(n?'New item':it.name,form([{k:'sku',l:'SKU',v:it.sku,ro:!n},{k:'bc',l:'Barcode',v:it.bc},{k:'name',l:'Name',v:it.name,w:1},{k:'dept',l:'Department',t:'select',o:S.depts.length?S.depts:['General'],v:it.dept},{k:'sup',l:'Main supplier',t:'select',o:S.sups.map(s=>[s.id,s.name]),v:it.sup},{k:'size',l:'Size',v:it.size},{k:'colour',l:'Colour',v:it.colour},{k:'price',l:'Selling price (Rs, incl. VAT)',t:'number',v:it.price},{k:'cost',l:n?'Opening cost (Rs)':'Average cost (Rs) – from receipts',t:'number',v:it.cost,ro:!n},{k:'reorder',l:'Reorder level',t:'number',v:it.reorder},{k:'unit',l:'Unit',v:it.unit}])+
+  (n?'':`<h3 style="margin:16px 0 6px">Stock by location</h3>${tbl(['Location',{l:'Qty',n:1}],L.map(l=>[esc(l.id+' · '+l.name),qn(qty(it.sku,l.id))]),{empty:'No stock'})}<h3 style="margin:16px 0 6px">Recent movements</h3>${tbl(['Date','Type','Ref','Location',{l:'Qty',n:1}],mvs.map(m=>[nice(m.date),esc(m.type),esc(m.ref),esc(m.loc),qn(m.q)]))}`),
+  [{l:n?'Create item':'Save changes',f:v=>{if(!v.name)throw new Error('Enter a name');if(n){if(!v.sku||item(v.sku))throw new Error('Enter a new, unique SKU');S.items.push({...v,bc:v.bc||'4796'+Date.now().toString().slice(-9),active:true});audit('Item created',v.sku)}else{Object.assign(it,{...v,sku:it.sku,cost:it.cost});audit('Item edited',it.sku)}toast('Saved')}}],true)}
+
+A.poNew=()=>{modal('New purchase order',form([{k:'sup',l:'Supplier',t:'select',o:S.sups.map(s=>[s.id,s.name])},{k:'date',l:'Date',t:'date',v:today()}])+'<div id="le" style="margin-top:12px"></div>',[{l:'Create purchase order',f:v=>{const L=LE.rows.filter(r=>r.sku&&+r.qty>0);if(!L.length)throw new Error('Add at least one item');const p={no:nextNo('PO'),date:v.date,sup:v.sup,lines:L.map(r=>({sku:r.sku,qty:+r.qty,cost:+r.cost})),status:'Open'};S.pos.push(p);audit('PO created',p.no);toast(p.no+' created')}}],true);
+  lineEditor([{k:'sku',l:'Item',t:'select',o:itemOpts},{k:'qty',l:'Qty'},{k:'cost',l:'Unit cost (Rs, excl. VAT)',w:140}],[{sku:'',qty:1,cost:0}],r=>'Total <b>'+rs(r.reduce((s,x)=>s+(+x.qty||0)*(+x.cost||0),0))+'</b>',{sku:'',qty:1,cost:0})};
+A.poView=d=>{const p=S.pos.find(x=>x.no===d.no);modal(p.no+' · '+sup(p.sup).name,tbl(['Item',{l:'Qty',n:1},{l:'Cost',n:1},{l:'Value',n:1}],p.lines.map(l=>[esc(item(l.sku).name),qn(l.qty),money(l.cost),money(l.qty*l.cost)]))+(p.grn?`<p class="small muted">Received ${nice(p.rdate)} on ${esc(p.grn)}${p.landed?` · landed costs ${rs(p.landed)} added to item cost`:''}${p.cvat?` · customs VAT ${rs(p.cvat)} claimed as input`:''}</p>`:''),[],true)};
+A.grn=d=>{const p=S.pos.find(x=>x.no===d.no),sp=sup(p.sup);
+  modal('Receive goods · '+p.no,`<p class="muted">${esc(sp.name)}${sp.vat?' · VAT registered, input VAT claimed':' · overseas supplier – enter customs charges'}</p>`+tbl(['Item',{l:'Qty',n:1},{l:'Unit cost',n:1},{l:'Current avg cost',n:1}],p.lines.map(l=>[esc(item(l.sku).name),qn(l.qty),money(l.cost),money(item(l.sku).cost)]))+
+  form([{k:'date',l:'Received on',t:'date',v:today()},{k:'bin',l:'Put away to',t:'select',o:S.locs.filter(l=>l.site==='WH').map(l=>[l.id,l.id+' · '+l.name]),v:p.lines.some(l=>item(l.sku).dept==='Electronics')?'C-01':'A-01'},{k:'inv',l:'Supplier invoice no.',v:''},{k:'duty',l:'Customs duty',t:'number',v:0},{k:'cess',l:'CESS',t:'number',v:0},{k:'pal',l:'Ports & Airports Levy (PAL)',t:'number',v:0},{k:'freight',l:'Freight, insurance & clearing',t:'number',v:0},{k:'cvat',l:'VAT paid at customs',t:'number',v:0}])+'<p class="small muted">Landed costs are spread over the lines by value and added to weighted average cost. Customs charges are paid from Commercial Bank.</p>',
+  [{l:'Post goods received',f:v=>{receivePO(p,v);audit('Goods received',p.no+' · '+p.grn);toast(p.grn+' posted · stock and costs updated')}}],true)};
+A.supNew=()=>modal('New supplier',form([{k:'name',l:'Name',w:1},{k:'phone',l:'Phone'},{k:'terms',l:'Credit terms (days)',t:'number',v:30},{k:'vat',l:'VAT registered',t:'check',v:true}]),[{l:'Add supplier',f:v=>{if(!v.name)throw new Error('Enter a name');S.sups.push({id:'S'+(S.sups.length+1)+Date.now()%1000,...v});audit('Supplier added',v.name)}}]);
+A.paySup=d=>{const s=sup(d.id);modal('Pay '+s.name,`<p>Balance owed: <b>${rs(apBal(s.id))}</b></p>`+form([{k:'date',l:'Date',t:'date',v:today()},{k:'amt',l:'Amount',t:'number',v:Math.max(apBal(s.id),0)},{k:'method',l:'Method',t:'select',o:['Bank transfer','Cheque']},{k:'bank',l:'From bank',t:'select',o:bankOpts()},{k:'chq',l:'Cheque no. (if cheque)'},{k:'cdate',l:'Cheque date (post-dated allowed)',t:'date',v:today()}]),[{l:'Post payment',f:v=>{paySupplier({...v,s:s.id});audit('Supplier paid',s.name+' · '+rs(v.amt));toast('Payment posted')}}])};
+const stmt=(name,L)=>tbl(['Date','Reference','Detail',{l:'Amount',n:1},{l:'Balance',n:1}],(()=>{let b=0;return L.map(x=>{b+=x.amt;return[nice(x.date),esc(x.ref),esc(x.memo),money(x.amt),money(b)]})})());
+A.supStmt=d=>modal('Statement · '+sup(d.id).name,stmt('',S.ap.filter(x=>x.s===d.id)),[],true);
+A.custStmt=d=>modal('Statement · '+cust(d.id).name,stmt('',S.ar.filter(x=>x.c===d.id)),[],true);
+A.custNew=()=>modal('New credit customer',form([{k:'name',l:'Name',w:1},{k:'phone',l:'Phone'},{k:'limit',l:'Credit limit (Rs)',t:'number',v:100000}]),[{l:'Add customer',f:v=>{if(!v.name)throw new Error('Enter a name');S.custs.push({id:'C'+(S.custs.length+1)+Date.now()%1000,...v});audit('Customer added',v.name)}}]);
+A.recv=d=>{const c=cust(d.id);modal('Receive from '+c.name,`<p>Balance due: <b>${rs(arBal(c.id))}</b></p>`+form([{k:'date',l:'Date',t:'date',v:today()},{k:'amt',l:'Amount',t:'number',v:Math.max(arBal(c.id),0)},{k:'method',l:'Method',t:'select',o:['Cash','Bank transfer','Cheque']},{k:'chq',l:'Cheque no.'},{k:'cbank',l:'Drawn on bank & branch'},{k:'cdate',l:'Cheque date (post-dated allowed)',t:'date',v:today()}]),[{l:'Post receipt',f:v=>{recvCustomer({...v,c:c.id});audit('Customer receipt',c.name+' · '+rs(v.amt));toast('Receipt posted')}}])};
+A.sdateClr=()=>{ui.sdate='';render()};
+
+A.trfNew=()=>{modal('New stock transfer',form([{k:'date',l:'Date',t:'date',v:today()},{k:'from',l:'From',t:'select',o:S.locs.map(l=>[l.id,l.id+' · '+l.name]),v:'A-01'},{k:'to',l:'To',t:'select',o:S.locs.map(l=>[l.id,l.id+' · '+l.name]),v:'FLOOR'}])+'<div id="le" style="margin-top:12px"></div>',[{l:'Post transfer',f:v=>{const no=transfer(v,LE.rows);audit('Stock transfer',no);toast(no+' posted');setTimeout(()=>A.pick({no}),50)}}],true);
+  lineEditor([{k:'sku',l:'Item',t:'select',o:itemOpts},{k:'qty',l:'Qty'}],[{sku:'',qty:1}],()=>'',{sku:'',qty:1})};
+A.pick=d=>{const t=S.transfers.find(x=>x.no===d.no);modal('Pick list · '+t.no,`<p>${nice(t.date)} · from <b>${esc(loc(t.from).name)}</b> to <b>${esc(loc(t.to).name)}</b></p>`+tbl(['Bin','SKU','Barcode','Item',{l:'Qty',n:1},'Picked'],t.lines.map(l=>{const i=item(l.sku);return[esc(t.from),esc(i.sku),esc(i.bc),esc(i.name),qn(l.qty),'☐']}))+'<p class="small muted">Handheld scanners confirm each line in the production system.</p>',[],true)};
+A.countPost=()=>{const ch=[...document.querySelectorAll('[data-cnt]')].filter(i=>i.value!=='');let val=0;const L=[];
+  ch.forEach(i=>{const s=i.dataset.cnt,d=r2(+i.value-qty(s,ui.cnt));if(d){L.push([s,d]);val+=d*item(s).cost}});if(!L.length)return toast('No differences to post');
+  val=r2(val);const no=nextNo('CNT');jnl(today(),no,'Stock count '+ui.cnt,'STK',val<0?[['5100',-val,0],['1200',0,-val]]:[['1200',val,0],['5100',0,val]]);
+  L.forEach(([s,d])=>mv(s,ui.cnt,d,'Count',no,today()));S.counts.push({no,date:today(),loc:ui.cnt,n:L.length,val});audit('Stock count',no+' · '+rs(val));toast(`${no} posted · ${L.length} line(s), ${rs(val)}`);render()};
+A.locNew=()=>modal('Add bin or location',form([{k:'id',l:'Code (e.g. C-02)'},{k:'site',l:'Site',t:'select',o:[['WH',S.sites.WH],['ST',S.sites.ST]]},{k:'name',l:'Description',w:1}]),[{l:'Add',f:v=>{if(!v.id||S.locs.find(l=>l.id===v.id))throw new Error('Enter a new, unique code');S.locs.push(v);audit('Location added',v.id)}}]);
+
+A.bankTrf=()=>modal('Deposit cash or move money',form([{k:'date',l:'Date',t:'date',v:today()},{k:'amt',l:'Amount',t:'number',v:0},{k:'from',l:'From',t:'select',o:accOpts(c=>['1000','1020','1030'].includes(c)),v:'1000'},{k:'to',l:'To',t:'select',o:accOpts(c=>['1000','1020','1030'].includes(c)),v:'1020'}]),[{l:'Post',f:v=>{if(v.from===v.to||v.amt<=0)throw new Error('Choose two accounts and an amount');jnl(v.date,'TRF','Transfer '+accName(v.from)+' → '+accName(v.to),'BANK',[[v.to,v.amt,0],[v.from,0,v.amt]]);audit('Bank transfer',rs(v.amt));toast('Posted')}}]);
+A.settle=(d,el)=>{const v=vals(el.closest('.card'));const amt=r2(v.amt);if(amt<=0||amt>bal('1040')+0.01)throw new Error('Amount must be more than zero and no more than the clearing balance');const c=r2(amt*v.pct/100);jnl(v.date,'SETTLE','Card & LankaQR settlement','BANK',[[v.bank,amt-c,0],['6300',c,0],['1040',0,amt]]);audit('Card settlement',rs(amt));toast('Settlement posted');render()};
+const chq=id=>S.cheques.find(c=>c.id===id);
+A.chqReal=d=>{const c=chq(d.id);modal('Deposit cheque '+c.no,form([{k:'date',l:'Realised on',t:'date',v:c.due>today()?c.due:today()},{k:'bank',l:'Deposited to',t:'select',o:bankOpts()}]),[{l:'Mark realised',f:v=>{jnl(v.date,'CHQ '+c.no,'Cheque realised · '+c.party,'BANK',[[v.bank,c.amt,0],['1050',0,c.amt]]);c.status='Realised';audit('Cheque realised',c.no)}}])};
+A.chqRet=d=>{const c=chq(d.id);modal('Returned cheque '+c.no,'<p>Puts the amount back on the customer account. Bank charges for the return can be posted as an expense.</p>'+form([{k:'date',l:'Returned on',t:'date',v:today()},{k:'why',l:'Reason',v:'Refer to drawer'}]),[{l:'Mark returned',c:'acc',f:v=>{jnl(v.date,'CHQ '+c.no,'Cheque returned · '+c.party+' · '+v.why,'AR',[['1100',c.amt,0],['1050',0,c.amt]]);S.ar.push({date:v.date,c:c.cid,ref:'CHQ '+c.no,memo:'Returned cheque – '+v.why,amt:c.amt});c.status='Returned';audit('Cheque returned',c.no)}}])};
+A.chqPres=d=>{const c=chq(d.id);modal('Cheque '+c.no+' presented',form([{k:'date',l:'Debited on',t:'date',v:c.due>today()?c.due:today()}]),[{l:'Mark presented',f:v=>{jnl(v.date,'CHQ '+c.no,'Issued cheque presented · '+c.party,'BANK',[['2050',c.amt,0],[c.acc,0,c.amt]]);c.status='Presented';audit('Cheque presented',c.no)}}])};
+
+A.jView=d=>{const j=S.je.find(x=>x.id===d.id);modal(j.id+' · '+j.ref,`<p>${nice(j.date)} · ${esc(j.memo)} · posted by ${esc(j.by)} · source ${esc(j.src)}</p>`+tbl(['Account',{l:'Debit',n:1},{l:'Credit',n:1}],j.lines.map(l=>[esc(l.a+' · '+accName(l.a)),l.dr?money(l.dr):'',l.cr?money(l.cr):'']),{foot:['Total',money(j.lines.reduce((s,l)=>s+l.dr,0)),money(j.lines.reduce((s,l)=>s+l.cr,0))]}),[],true)};
+A.jNew=()=>{modal('New journal',form([{k:'date',l:'Date',t:'date',v:today()},{k:'ref',l:'Reference',v:'JV'},{k:'memo',l:'Narration',w:1}])+'<div id="le" style="margin-top:12px"></div>',[{l:'Post journal',f:v=>{const j=jnl(v.date,v.ref||'JV',v.memo||'Manual journal','JV',LE.rows.filter(r=>r.a).map(r=>[r.a,+r.dr||0,+r.cr||0]));audit('Journal posted',j.id);toast(j.id+' posted')}}],true);
+  lineEditor([{k:'a',l:'Account',t:'select',o:()=>[['','Choose account…'],...accOpts()]},{k:'dr',l:'Debit'},{k:'cr',l:'Credit'}],[{a:'',dr:'',cr:''},{a:'',dr:'',cr:''}],r=>{const d=r.reduce((s,x)=>s+(+x.dr||0),0),c=r.reduce((s,x)=>s+(+x.cr||0),0);return`Debits <b>${money(d)}</b> · Credits <b>${money(c)}</b> ${Math.abs(d-c)<0.01&&d?'<span style="color:var(--ok)">balanced</span>':'<span style="color:var(--acc)">difference '+money(d-c)+'</span>'}`},{a:'',dr:'',cr:''})};
+A.glGo=d=>{ui.gl=d.c;ui.tab.accounting='General ledger';render()};
+A.accNew=()=>modal('Add account',form([{k:'c',l:'Code (4 digits; 1 asset, 2 liability, 3 equity, 4 income, 5–6 expense)'},{k:'n',l:'Name'}]),[{l:'Add account',f:v=>{if(!/^[1-6]\d{3}$/.test(v.c)||S.coa.find(a=>a.c===v.c))throw new Error('Enter a new 4-digit code starting 1 to 6');S.coa.push(v);S.coa.sort((a,b)=>a.c.localeCompare(b.c));audit('Account added',v.c)}}]);
+A.expNew=()=>modal('New expense',form([{k:'date',l:'Date',t:'date',v:today()},{k:'acc',l:'Expense account',t:'select',o:accOpts(c=>c[0]==='6'),v:'6400'},{k:'amt',l:'Amount excluding VAT',t:'number',v:0},{k:'vat',l:'Claimable input VAT',t:'number',v:0},{k:'from',l:'Paid from',t:'select',o:accOpts(c=>['1000','1020','1030'].includes(c)),v:'1020'},{k:'memo',l:'Detail',v:''}]),[{l:'Post expense',f:v=>{if(v.amt<=0)throw new Error('Enter an amount');jnl(v.date,'EXP',v.memo||accName(v.acc),'EXP',[[v.acc,v.amt,0],['1300',v.vat,0],[v.from,0,r2(v.amt+v.vat)]]);audit('Expense',rs(v.amt))}}]);
+A.faNew=()=>modal('Add fixed asset',form([{k:'name',l:'Asset',w:1},{k:'date',l:'Acquired',t:'date',v:today()},{k:'cost',l:'Cost (Rs)',t:'number',v:0},{k:'life',l:'Useful life (years)',t:'number',v:5},{k:'from',l:'Paid from',t:'select',o:bankOpts()}]),[{l:'Add and post',f:v=>{if(!v.name||v.cost<=0||v.life<=0)throw new Error('Enter name, cost and life');jnl(v.date,'FA','Asset purchase · '+v.name,'FA',[['1500',v.cost,0],[v.from,0,v.cost]]);S.assets.push({id:'FA'+(S.assets.length+1),name:v.name,cost:v.cost,life:v.life,date:v.date});audit('Asset added',v.name)}}]);
+A.depRun=()=>{runDep(today().slice(0,7));audit('Depreciation',today().slice(0,7));toast('Depreciation posted');render()};
+A.ssclPost=d=>{postSSCL(d.m);audit('SSCL posted',d.m);toast('SSCL posted for '+d.m);render()};
+A.lockSave=(d,el)=>{S.settings.lock=vals(el.closest('.card')).lock;audit('Period lock',S.settings.lock||'cleared');toast(S.settings.lock?'Locked up to '+nice(S.settings.lock):'Lock cleared');render()};
+A.autoPO=()=>{const L=S.items.filter(i=>totQ(i.sku)<=i.reorder),by={};L.forEach(i=>{(by[i.sup]=by[i.sup]||[]).push(i)});
+  const made=Object.entries(by).map(([s,its])=>{const p={no:nextNo('PO'),date:today(),sup:s,lines:its.map(i=>({sku:i.sku,qty:Math.max(i.reorder*2-totQ(i.sku),i.reorder),cost:i.cost})),status:'Open'};S.pos.push(p);return p.no});audit('Auto purchase orders',made.join(', '));toast(made.length+' purchase order(s) created: '+made.join(', '));ui.tab.purchasing='Purchase orders';location.hash='purchasing'};
+
+A.payPost=d=>{postPayroll(d.m);audit('Payroll posted',d.m);toast('Payroll for '+d.m+' posted to the ledger');render()};
+A.paySal=d=>{const r=S.payruns[d.m],n=r2(r.rows.reduce((s,x)=>s+x.net,0));modal('Pay salaries · '+d.m,`<p>${r.rows.length} employees · total net pay <b>${rs(n)}</b>. The bank file lists each account.</p>`+form([{k:'date',l:'Transfer date',t:'date',v:today()},{k:'bank',l:'From',t:'select',o:bankOpts()}]),[{l:'Post salary transfer',f:v=>{jnl(v.date,'SAL-'+d.m,'Salary bank transfer – '+d.m,'PAY',[['2230',n,0],[v.bank,0,n]]);r.paid=v.date;audit('Salaries paid',d.m)}}])};
+A.payStat=d=>{const r=S.payruns[d.m],s=k=>r2(r.rows.reduce((a,x)=>a+x[k],0)),epf=r2(s('epfE')+s('epfR'));modal('Pay statutory dues · '+d.m,tbl(['',{l:'Rs',n:1}],[['EPF (8% + 12%) – Central Bank',money(epf)],['ETF (3%) – ETF Board',money(s('etf'))],['APIT – Inland Revenue',money(s('tax'))]],{foot:['Total',money(epf+s('etf')+s('tax'))]})+form([{k:'date',l:'Payment date',t:'date',v:today()},{k:'bank',l:'From',t:'select',o:bankOpts()}]),[{l:'Post payments',f:v=>{jnl(v.date,'STAT-'+d.m,'EPF, ETF & APIT – '+d.m,'PAY',[['2200',epf,0],['2210',s('etf'),0],['2220',s('tax'),0],[v.bank,0,r2(epf+s('etf')+s('tax'))]]);r.stat=v.date;audit('Statutory paid',d.m)}}])};
+A.slip=d=>{const e=emp(d.id),run=S.payruns[d.m],r=run?run.rows.find(x=>x.id===d.id):{...payCalc(e,(S.pinp[d.m]||{})[d.id])};if(!r)return toast('Not in this payroll',true);
+  const ln=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
+  modal('Payslip · '+e.name,`<div class="rcpt" style="max-width:420px"><div class="c"><b>${esc(S.settings.co)}</b><br>PAYSLIP – ${esc(d.m)}${run?'':' (draft)'}</div><hr>${ln('Name',esc(e.name))}${ln('EPF no.',esc(e.epf))}${ln('Designation',esc(e.desig))}<hr>
+  ${ln('Basic salary',money(e.basic))}${ln('Budgetary relief allowance',money(e.bra))}${ln('Other allowances',money(e.allow))}${r.ot?ln('Overtime',money(r.ot)):''}${r.np?ln('No-pay deduction','-'+money(r.np)):''}${ln('<b>Gross pay</b>','<b>'+money(r.gross)+'</b>')}<hr>
+  ${ln('EPF employee 8%',money(r.epfE))}${ln('APIT',money(r.tax))}${r.loan?ln('Staff loan',money(r.loan)):''}<hr>${ln('<b>NET PAY</b>','<b>Rs '+money(r.net)+'</b>')}<hr>
+  ${ln('Employer EPF 12%',money(r.epfR))}${ln('Employer ETF 3%',money(r.etf))}${ln('Paid to',esc(e.bank+' '+e.acct))}</div>`)};
+const empForm=e=>form([{k:'name',l:'Full name',v:e.name,w:1},{k:'epf',l:'EPF member no.',v:e.epf},{k:'nic',l:'NIC',v:e.nic},{k:'tin',l:'TIN',v:e.tin},{k:'desig',l:'Designation',v:e.desig},{k:'join',l:'Date joined',t:'date',v:e.join},{k:'basic',l:'Basic salary',t:'number',v:e.basic},{k:'bra',l:'Budgetary relief allowance',t:'number',v:e.bra},{k:'allow',l:'Other allowances (not EPF-liable)',t:'number',v:e.allow},{k:'loan',l:'Loan deduction per month',t:'number',v:e.loan},{k:'loanBal',l:'Loan balance',t:'number',v:e.loanBal,ro:true},{k:'bank',l:'Bank',v:e.bank},{k:'acct',l:'Account no.',v:e.acct},{k:'active',l:'Active',t:'check',v:e.active}]);
+A.empEdit=d=>{const e=emp(d.id);modal('Edit '+e.name,empForm(e),[{l:'Save',f:v=>{delete v.loanBal;Object.assign(e,v);audit('Employee edited',e.name)}}],true)};
+A.empNew=()=>{const e={name:'',epf:String(101+S.emps.length),nic:'',tin:'',desig:'',join:today(),basic:60000,bra:3500,allow:0,loan:0,loanBal:0,bank:'Commercial Bank',acct:'',active:true};modal('Add employee',empForm(e),[{l:'Add employee',f:v=>{if(!v.name)throw new Error('Enter a name');delete v.loanBal;S.emps.push({...e,...v,id:'E'+(S.emps.length+1)+'-'+Date.now()%1000});audit('Employee added',v.name)}}],true)};
+
+const userForm=u=>form([{k:'name',l:'Name',v:u.name},{k:'email',l:'Email (login)',v:u.email},{k:'role',l:'Role',t:'select',o:Object.keys(S.roles),v:u.role},{k:'active',l:'Active',t:'check',v:u.active}]);
+A.userNew=()=>modal('Add user',userForm({name:'',email:'',role:'Cashier',active:true}),[{l:'Add user',f:v=>{if(!v.name)throw new Error('Enter a name');if(v.active&&S.users.filter(u=>u.active).length>=S.settings.seats)throw new Error('All '+S.settings.seats+' licensed seats are in use');S.users.push({id:'U'+(S.users.length+1)+Date.now()%1000,...v});audit('User added',v.name+' · '+v.role)}}]);
+A.userEdit=d=>{const u=S.users.find(x=>x.id===d.id);modal('Edit '+u.name,userForm(u),[{l:'Save',f:v=>{if(u.id===S.cur&&(!v.active||v.role!=='Admin')&&u.role==='Admin'&&S.users.filter(x=>x.role==='Admin'&&x.active).length<2)throw new Error('Keep at least one active admin');Object.assign(u,v);audit('User edited',u.name+' · '+u.role)}}])};
+A.saveSet=(d,el)=>{const v=vals($('#'+d.g));if('siteST'in v){if(v.siteST)S.sites.ST=v.siteST;if(v.siteWH)S.sites.WH=v.siteWH;delete v.siteST;delete v.siteWH}Object.assign(S.settings,v);audit('Settings saved',d.g);toast('Saved');render()};
+A.saveApit=()=>{const box=$('#setApit'),rows=S.settings.apit.map((x,i)=>{const u=box.querySelector(`[name=u${i}]`).value,r=+box.querySelector(`[name=r${i}]`).value;return[u===''?1e12:+u,r]});rows[rows.length-1][0]=1e12;
+  for(let i=1;i<rows.length;i++)if(rows[i][0]<=rows[i-1][0])throw new Error('Bands must go up');S.settings.apit=rows;audit('APIT table saved','');toast('APIT table saved');render()};
+A.backup=()=>{const j=JSON.stringify(S);modal('Backup',`<p class="small muted">${(j.length/1024).toFixed(0)} KB. Copy it and keep it somewhere safe.</p>`+form([{k:'j',l:'Backup JSON',t:'area',v:j,w:1,ro:true,rows:8}]),[{l:'Copy to clipboard',f:()=>{navigator.clipboard.writeText(j).then(()=>toast('Copied'),()=>toast('Select the text and copy it',true));return'keep'}}])};
+A.restore=()=>modal('Restore from JSON',form([{k:'j',l:'Paste a backup',t:'area',w:1,rows:8}]),[{l:'Restore',c:'acc',f:v=>{const o=JSON.parse(v.j);if(!o.je||!o.items)throw new Error('That is not a Pahana backup');S=o;toast('Restored')}}]);
+A.reset=()=>modal('Reset demo data','<p>This replaces everything with fresh sample data dated around today.</p>',[{l:'Reset',c:'acc',f:()=>{seed();P.cart=[];toast('Demo data reset')}}]);
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  if(e.target===$('#ov'))return closeM();
+  const mb=e.target.closest('[data-mbtn]');if(mb){const b=MB[+mb.dataset.mbtn],g=MG;try{const v=vals($('#mb'));const r=b.f(v);if(r==='keep')return;if(MG===g)closeM();render()}catch(err){toast(err.message,true);console.error(err)}return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  if(a.dataset.act==='leAdd'){LE.rows.push({...LE.blank});leRender();return}
+  if(a.dataset.act==='leDel'){LE.rows.splice(+a.dataset.i,1);leRender();return}
+  const f=A[a.dataset.act];if(f){try{f(a.dataset,a,e)}catch(err){toast(err.message,true);console.error(err)}}});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.le!==undefined){const[i,k]=t.dataset.le.split(':');LE.rows[+i][k]=t.value;const f=$('#lefoot');if(f)f.innerHTML=LE.foot(LE.rows);return}
+  const k=t.dataset.in;if(!k)return;
+  if(k==='posq'){ui.pq=t.value;renderTiles()}
+  if(k==='iq'){ui.iq=t.value;const pos=t.selectionStart;render();const n=document.querySelector('[data-in=iq]');n.focus();n.setSelectionRange(pos,pos)}
+  if(k==='bd'){P.bd=Math.min(100,Math.max(0,+t.value||0));renderTotals()}
+  if(k==='tend'){P.tend=t.value;renderTotals()}
+  if(t.dataset.pin){}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.le!==undefined){const[i,k]=d.le.split(':');LE.rows[+i][k]=t.value;if(t.tagName!=='SELECT'){const f=$('#lefoot');if(f)f.innerHTML=LE.foot(LE.rows);return}if(k==='sku'&&LE.cols.find(c=>c.k==='cost')&&t.value)LE.rows[+i].cost=item(t.value).cost;leRender();return}
+  if(d.lch!==undefined){P.cart[+d.lch].ld=Math.min(100,Math.max(0,+t.value||0));renderCart();return}
+  if(d.pin){const[id,k]=d.pin.split(':'),m=ui.pm||today().slice(0,7);S.pinp[m]=S.pinp[m]||{};S.pinp[m][id]=S.pinp[m][id]||{};S.pinp[m][id][k]=+t.value||0;setTimeout(()=>{const a=document.activeElement&&document.activeElement.dataset.pin;render();if(a){const n=document.querySelector(`[data-pin="${a}"]`);if(n)n.focus()}},0);return}
+  const k=d.ch;if(!k)return;
+  if(k==='impfile'){const f=t.files&&t.files[0];t.value='';if(f)readFile(f,d.type).catch(err=>toast(err.message,true));return}
+  if(k==='impsheet'){impSheet(t.value);render();return}
+  if(k==='imphdr'){ui.imp.hdr=Math.max(0,(+t.value||1)-1);ui.imp.map=autoMap(ui.imp.type,(ui.imp.sheets[ui.imp.sheet]||[])[ui.imp.hdr]||[]);render();return}
+  if(k==='impmap'){if(t.value==='')delete ui.imp.map[d.f];else ui.imp.map[d.f]=+t.value;render();return}
+  if(k==='impdate'){ui.imp.date=t.value;ui.impDate=t.value;render();return}
+  if(k==='impskip'){ui.imp.skip=t.checked;render();return}
+  if(k==='user'){S.cur=t.value;audit('Signed in','');toast('Signed in as '+cu().name+' · '+cu().role);render();return}
+  if(k==='perm'){const L=S.roles[d.r];if(t.checked){if(!L.includes(d.v))L.push(d.v)}else S.roles[d.r]=L.filter(x=>x!==d.v);audit('Permission changed',d.r+' · '+d.v+' · '+(t.checked?'on':'off'));save();return}
+  if(k==='clr'){if(t.checked)S.clr[d.k]=1;else delete S.clr[d.k];render();return}
+  if(k==='pcust'){P.cust=t.value;if(t.value&&P.pay==='Cash')P.pay='Credit';renderCart();return}
+  if(k==='low')ui.low=t.checked;else ui[k]=t.value;render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('on'))closeM();
+  if(e.target.id==='posq'&&e.key==='Enter'){const q=e.target.value.trim().toLowerCase();if(!q)return;const it=S.items.find(i=>i.bc===q||i.sku.toLowerCase()===q)||S.items.filter(i=>i.name.toLowerCase().includes(q))[0];if(it){A.add({sku:it.sku});e.target.value='';ui.pq='';renderTiles()}else toast('No item matches '+q,true)}});
+window.addEventListener('hashchange',()=>render());
+
+if(!load())seed();
+/* upgrade older saved demos */
+if(!S.coa.find(a=>a.c==='3900')){S.coa.push({c:'3900',n:'Opening balance equity'});S.coa.sort((a,b)=>a.c.localeCompare(b.c))}
+S.imports=S.imports||[];for(const r of ['Admin','Accountant','Storekeeper','HR & Payroll'])if(S.roles[r]&&!S.roles[r].includes('import'))S.roles[r].push('import');
+render();
+}
+</script>
+</body>
+</html>
